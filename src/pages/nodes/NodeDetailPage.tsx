@@ -1,0 +1,268 @@
+import { useState, useEffect, useCallback } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import type { OrganizationNode, NodeEvent } from "@/types/node";
+import { nodesApi } from "@/api/nodes";
+import { LoadingSpinner, ErrorAlert, Card } from "@/components/ui";
+import {
+  NodeStatusBadge,
+  NodeRoleBadge,
+  NodeMetricsCard,
+  NodeTimeline,
+  KYBDocumentList,
+  SuspendModal,
+  ResumeModal,
+  DeactivateModal,
+} from "@/components/nodes";
+import { useAuthStore } from "@/stores/auth";
+
+export function NodeDetailPage() {
+  const { did } = useParams<{ did: string }>();
+  const navigate = useNavigate();
+  const { currentRole } = useAuthStore();
+  const isAdmin = currentRole === "admin";
+
+  // State
+  const [node, setNode] = useState<OrganizationNode | null>(null);
+  const [events, setEvents] = useState<NodeEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Modal state
+  const [showSuspend, setShowSuspend] = useState(false);
+  const [showResume, setShowResume] = useState(false);
+  const [showDeactivate, setShowDeactivate] = useState(false);
+
+  // Load data
+  const loadData = useCallback(async () => {
+    if (!did) return;
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      const [nodeRes, eventsRes] = await Promise.all([
+        nodesApi.getDetail(did),
+        nodesApi.getEvents(did),
+      ]);
+
+      setNode(nodeRes);
+      setEvents(eventsRes);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "加载失败");
+    } finally {
+      setLoading(false);
+    }
+  }, [did]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  // Handlers
+  const handleSuspend = async (reason: string) => {
+    if (!node) return;
+    await nodesApi.suspend(node.did, { reason, signature: "mock-signature" });
+    await loadData();
+  };
+
+  const handleResume = async () => {
+    if (!node) return;
+    await nodesApi.resume(node.did, { signature: "mock-signature" });
+    await loadData();
+  };
+
+  const handleDeactivate = async (reason: string, details: string) => {
+    if (!node) return;
+    await nodesApi.deactivate(node.did, {
+      reason: reason as any,
+      details,
+      signature: "mock-signature",
+    });
+    await loadData();
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <LoadingSpinner />
+      </div>
+    );
+  }
+
+  if (error || !node) {
+    return (
+      <div className="p-6">
+        <ErrorAlert message={error || "节点不存在"} onRetry={loadData} />
+      </div>
+    );
+  }
+
+  const canSuspend = isAdmin && node.status === "ONLINE";
+  const canResume = isAdmin && node.status === "SUSPENDED";
+  const canDeactivate = isAdmin && node.status !== "DEACTIVATED";
+
+  return (
+    <div className="p-6">
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-2 text-sm text-slate-500 mb-4">
+        <button
+          onClick={() => navigate("/nodes")}
+          className="hover:text-blue-600"
+        >
+          节点管理
+        </button>
+        <span>/</span>
+        <span className="text-slate-900">{node.name}</span>
+      </div>
+
+      {/* Header */}
+      <div className="flex items-start justify-between mb-6">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-bold text-slate-900">{node.name}</h1>
+            <NodeStatusBadge status={node.status} />
+          </div>
+          <p className="text-slate-500 font-mono text-sm mt-1">{node.did}</p>
+        </div>
+
+        {isAdmin && (
+          <div className="flex items-center gap-2">
+            {canSuspend && (
+              <button
+                onClick={() => setShowSuspend(true)}
+                className="px-4 py-2 text-orange-600 border border-orange-300 rounded-lg text-sm font-medium hover:bg-orange-50"
+              >
+                暂停服务
+              </button>
+            )}
+            {canResume && (
+              <button
+                onClick={() => setShowResume(true)}
+                className="px-4 py-2 text-green-600 border border-green-300 rounded-lg text-sm font-medium hover:bg-green-50"
+              >
+                恢复服务
+              </button>
+            )}
+            {canDeactivate && (
+              <button
+                onClick={() => setShowDeactivate(true)}
+                className="px-4 py-2 text-red-600 border border-red-300 rounded-lg text-sm font-medium hover:bg-red-50"
+              >
+                强制退网
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Info Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        {/* Basic Info */}
+        <Card title="基本信息">
+          <dl className="space-y-3 text-sm">
+            <InfoRow label="英文名称" value={node.nameEn || "-"} />
+            <InfoRow label="节点角色">
+              <NodeRoleBadge role={node.role} size="sm" />
+            </InfoRow>
+            <InfoRow label="注册编号" value={node.registrationNumber} />
+            <InfoRow label="法律管辖" value={node.jurisdiction} />
+            <InfoRow label="地址" value={node.address} />
+          </dl>
+        </Card>
+
+        {/* Contact Info */}
+        <Card title="联系人">
+          <dl className="space-y-3 text-sm">
+            <InfoRow label="姓名" value={node.contact.name} />
+            <InfoRow label="职位" value={node.contact.title} />
+            <InfoRow label="邮箱" value={node.contact.email} />
+            <InfoRow label="电话" value={node.contact.phone} />
+          </dl>
+        </Card>
+
+        {/* Technical Info */}
+        <Card title="技术信息">
+          <dl className="space-y-3 text-sm">
+            <InfoRow label="域名" value={node.subdomain} />
+            <InfoRow label="VPN IP" value={node.vpnIp || "-"} />
+            <InfoRow label="部署环境" value={node.technical.deploymentEnv} />
+            <InfoRow
+              label="Sidecar 版本"
+              value={node.technical.sidecarVersion || "-"}
+            />
+            <InfoRow
+              label="Audit Agent 版本"
+              value={node.technical.auditAgentVersion || "-"}
+            />
+            <InfoRow
+              label="入网时间"
+              value={
+                node.approvedAt
+                  ? new Date(node.approvedAt).toLocaleString("zh-CN")
+                  : "-"
+              }
+            />
+          </dl>
+        </Card>
+
+        {/* Metrics */}
+        {node.metrics ? (
+          <NodeMetricsCard
+            metrics={node.metrics}
+            lastHeartbeat={node.lastHeartbeat}
+          />
+        ) : (
+          <Card title="运行状态">
+            <p className="text-sm text-slate-500 text-center py-8">
+              节点离线，无运行数据
+            </p>
+          </Card>
+        )}
+      </div>
+
+      {/* Timeline & KYB */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <NodeTimeline events={events} />
+        <KYBDocumentList documents={[]} />
+      </div>
+
+      {/* Modals */}
+      <SuspendModal
+        isOpen={showSuspend}
+        onClose={() => setShowSuspend(false)}
+        onConfirm={handleSuspend}
+        nodeName={node.name}
+        nodeDid={node.did}
+      />
+      <ResumeModal
+        isOpen={showResume}
+        onClose={() => setShowResume(false)}
+        onConfirm={handleResume}
+        nodeName={node.name}
+        nodeDid={node.did}
+      />
+      <DeactivateModal
+        isOpen={showDeactivate}
+        onClose={() => setShowDeactivate(false)}
+        onConfirm={handleDeactivate}
+        nodeName={node.name}
+        nodeDid={node.did}
+      />
+    </div>
+  );
+}
+
+interface InfoRowProps {
+  label: string;
+  value?: string;
+  children?: React.ReactNode;
+}
+
+function InfoRow({ label, value, children }: InfoRowProps) {
+  return (
+    <div className="flex">
+      <dt className="w-28 flex-shrink-0 text-slate-500">{label}</dt>
+      <dd className="text-slate-900">{children || value}</dd>
+    </div>
+  );
+}

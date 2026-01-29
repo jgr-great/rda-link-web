@@ -1,12 +1,36 @@
+import type { ReactElement } from "react";
 import { Outlet, Link, useLocation } from "react-router-dom";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useDisconnect } from "wagmi";
 import { useAuthStore } from "@/stores/auth";
 import { useWalletSync } from "@/hooks/useWalletSync";
 
-const navigation = [
+const navigation: Array<{
+  name: string;
+  href: string;
+  icon: (props: { className?: string }) => ReactElement;
+  children?: Array<{ name: string; href: string }>;
+}> = [
   { name: "首页", href: "/", icon: HomeIcon },
   { name: "DID 管理", href: "/did", icon: IdentificationIcon },
+  {
+    name: "节点管理",
+    href: "/nodes",
+    icon: ServerIcon,
+    children: [
+      { name: "机构节点", href: "/nodes" },
+      { name: "入网申请", href: "/nodes/applications" },
+      { name: "提交申请", href: "/nodes/apply" },
+    ],
+  },
+  {
+    name: "联盟管理",
+    href: "/federation",
+    icon: NetworkIcon,
+    children: [
+      { name: "治理投票", href: "/federation/votes" },
+    ],
+  },
   { name: "设置", href: "/settings", icon: SettingsIcon },
 ];
 
@@ -78,18 +102,41 @@ export function MainLayout() {
                 location.pathname === item.href ||
                 (item.href !== "/" && location.pathname.startsWith(item.href));
               return (
-                <Link
-                  key={item.name}
-                  to={item.href}
-                  className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-blue-50 text-blue-700"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                  }`}
-                >
-                  <item.icon className="w-5 h-5" />
-                  {item.name}
-                </Link>
+                <div key={item.name}>
+                  <Link
+                    to={item.href}
+                    className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      isActive
+                        ? "bg-blue-50 text-blue-700"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    }`}
+                  >
+                    <item.icon className="w-5 h-5" />
+                    {item.name}
+                  </Link>
+                  {item.children && item.children.length > 0 && (
+                    <div className="ml-6 mt-0.5 space-y-0.5">
+                      {item.children.map((child) => {
+                        const childActive =
+                          location.pathname === child.href ||
+                          (child.href !== "/" && location.pathname.startsWith(child.href + "/"));
+                        return (
+                          <Link
+                            key={child.href}
+                            to={child.href}
+                            className={`block px-3 py-1.5 rounded-lg text-sm transition-colors ${
+                              childActive
+                                ? "bg-blue-50 text-blue-700 font-medium"
+                                : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                            }`}
+                          >
+                            {child.name}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               );
             })}
 
@@ -268,6 +315,42 @@ function SettingsIcon({ className }: { className?: string }) {
         strokeLinejoin="round"
         strokeWidth={2}
         d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+      />
+    </svg>
+  );
+}
+
+function ServerIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"
+      />
+    </svg>
+  );
+}
+
+function NetworkIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"
       />
     </svg>
   );

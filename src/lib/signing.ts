@@ -17,6 +17,7 @@ export type SigningAction =
   | 'WALLET_UNBIND'
   | 'KYC_UPGRADE'
   | 'EXPERT_APPLY'
+  | 'NODE_APPLICATION'
 
 // ============================================================================
 // 签名消息构建器
@@ -61,6 +62,7 @@ export function buildSigningMessage(params: SigningMessageParams): {
     WALLET_UNBIND: 'I authorize unbinding this wallet from my account',
     KYC_UPGRADE: 'I authorize upgrading my DID capabilities via KYC',
     EXPERT_APPLY: 'I authorize applying for expert credentials',
+    NODE_APPLICATION: 'I authorize submitting this node onboarding application',
   }
   
   const lines: string[] = [
@@ -93,6 +95,21 @@ export function buildSigningMessage(params: SigningMessageParams): {
     timestamp,
     nonce,
   }
+}
+
+/**
+ * 构建节点入网申请签名消息（与设计文档 03-node-application 第 8 节一致）
+ * 格式: NODE_APPLICATION:{legalName}:{registrationNumber}:{role}:{alias}:{timestamp}
+ */
+export function buildNodeApplicationMessage(params: {
+  legalName: string
+  registrationNumber: string
+  role: string
+  alias: string
+}): { message: string; timestamp: number } {
+  const timestamp = Math.floor(Date.now() / 1000)
+  const message = `NODE_APPLICATION:${params.legalName}:${params.registrationNumber}:${params.role}:${params.alias}:${timestamp}`
+  return { message, timestamp }
 }
 
 // ============================================================================

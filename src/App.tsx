@@ -24,6 +24,19 @@ import {
   ExpertUpgradePage,
 } from "./pages/did/upgrade";
 
+// Node Management pages
+import { NodeListPage } from "./pages/nodes/NodeListPage";
+import { NodeDetailPage } from "./pages/nodes/NodeDetailPage";
+import { NodeApplyPage } from "./pages/nodes/NodeApplyPage";
+import { ApplicationsPage } from "./pages/nodes/ApplicationsPage";
+import { ApplicationDetailPage } from "./pages/nodes/ApplicationDetailPage";
+
+// Federation pages
+import { FederationPage } from "./pages/federation/FederationPage";
+import { MemberDetailPage } from "./pages/federation/MemberDetailPage";
+import { VotesPage } from "./pages/federation/VotesPage";
+import { VoteDetailPage } from "./pages/federation/VoteDetailPage";
+
 // Settings pages
 import { AccountPage } from "./pages/settings/AccountPage";
 import { WalletsPage } from "./pages/settings/WalletsPage";
@@ -60,6 +73,22 @@ function App() {
         <Route path="/did/upgrade" element={<UpgradeHubPage />} />
         <Route path="/did/upgrade/kyc" element={<KYCUpgradePage />} />
         <Route path="/did/upgrade/expert" element={<ExpertUpgradePage />} />
+
+        {/* Node Management */}
+        <Route path="/nodes" element={<NodeListPage />} />
+        <Route path="/nodes/apply" element={<NodeApplyPage />} />
+        <Route path="/nodes/applications" element={<ApplicationsPage />} />
+        <Route
+          path="/nodes/applications/:id"
+          element={<ApplicationDetailPage />}
+        />
+        <Route path="/nodes/:did" element={<NodeDetailPage />} />
+
+        {/* Federation Management */}
+        <Route path="/federation" element={<FederationPage />} />
+        <Route path="/federation/votes" element={<VotesPage />} />
+        <Route path="/federation/votes/:id" element={<VoteDetailPage />} />
+        <Route path="/federation/:did" element={<MemberDetailPage />} />
 
         {/* Settings */}
         <Route path="/settings" element={<SettingsLayout />}>
