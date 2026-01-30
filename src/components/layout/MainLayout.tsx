@@ -4,32 +4,36 @@ import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useDisconnect } from "wagmi";
 import { useAuthStore } from "@/stores/auth";
 import { useWalletSync } from "@/hooks/useWalletSync";
+import type { UserRole } from "@/types";
 
-const navigation: Array<{
+interface NavItem {
   name: string;
   href: string;
   icon: (props: { className?: string }) => ReactElement;
-  children?: Array<{ name: string; href: string }>;
-}> = [
+  roles?: UserRole[]; // If specified, only show to these roles
+  children?: Array<{ name: string; href: string; roles?: UserRole[] }>;
+}
+
+const navigation: NavItem[] = [
   { name: "首页", href: "/", icon: HomeIcon },
   { name: "DID 管理", href: "/did", icon: IdentificationIcon },
   {
     name: "节点管理",
     href: "/nodes",
     icon: ServerIcon,
+    roles: ["admin", "institution"], // Only admin and institution see this menu
     children: [
-      { name: "机构节点", href: "/nodes" },
-      { name: "入网申请", href: "/nodes/applications" },
-      { name: "提交申请", href: "/nodes/apply" },
+      { name: "机构节点", href: "/nodes", roles: ["admin"] },
+      { name: "入网申请", href: "/nodes/applications", roles: ["admin"] },
+      { name: "提交申请", href: "/nodes/apply", roles: ["institution"] },
     ],
   },
   {
     name: "联盟管理",
     href: "/federation",
     icon: NetworkIcon,
-    children: [
-      { name: "治理投票", href: "/federation/votes" },
-    ],
+    roles: ["admin"],
+    children: [{ name: "治理投票", href: "/federation/votes" }],
   },
   { name: "设置", href: "/settings", icon: SettingsIcon },
 ];
@@ -49,6 +53,7 @@ export function MainLayout() {
     hasDID,
     logout,
     disconnectWallet,
+    currentRole,
   } = useAuthStore();
   const disconnect = useDisconnect();
 
@@ -97,48 +102,60 @@ export function MainLayout() {
 
           {/* Navigation */}
           <nav className="p-4 space-y-1 flex-1">
-            {navigation.map((item) => {
-              const isActive =
-                location.pathname === item.href ||
-                (item.href !== "/" && location.pathname.startsWith(item.href));
-              return (
-                <div key={item.name}>
-                  <Link
-                    to={item.href}
-                    className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      isActive
-                        ? "bg-blue-50 text-blue-700"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                    }`}
-                  >
-                    <item.icon className="w-5 h-5" />
-                    {item.name}
-                  </Link>
-                  {item.children && item.children.length > 0 && (
-                    <div className="ml-6 mt-0.5 space-y-0.5">
-                      {item.children.map((child) => {
-                        const childActive =
-                          location.pathname === child.href ||
-                          (child.href !== "/" && location.pathname.startsWith(child.href + "/"));
-                        return (
-                          <Link
-                            key={child.href}
-                            to={child.href}
-                            className={`block px-3 py-1.5 rounded-lg text-sm transition-colors ${
-                              childActive
-                                ? "bg-blue-50 text-blue-700 font-medium"
-                                : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                            }`}
-                          >
-                            {child.name}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            {navigation
+              .filter((item) => !item.roles || item.roles.includes(currentRole))
+              .map((item) => {
+                const isActive =
+                  location.pathname === item.href ||
+                  (item.href !== "/" &&
+                    location.pathname.startsWith(item.href));
+
+                // Filter children by role
+                const visibleChildren =
+                  item.children?.filter(
+                    (child) =>
+                      !child.roles || child.roles.includes(currentRole),
+                  ) || [];
+
+                return (
+                  <div key={item.name}>
+                    <Link
+                      to={item.href}
+                      className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                        isActive
+                          ? "bg-blue-50 text-blue-700"
+                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      }`}
+                    >
+                      <item.icon className="w-5 h-5" />
+                      {item.name}
+                    </Link>
+                    {visibleChildren.length > 0 && (
+                      <div className="ml-6 mt-0.5 space-y-0.5">
+                        {visibleChildren.map((child) => {
+                          const childActive =
+                            location.pathname === child.href ||
+                            (child.href !== "/" &&
+                              location.pathname.startsWith(child.href + "/"));
+                          return (
+                            <Link
+                              key={child.href}
+                              to={child.href}
+                              className={`block px-3 py-1.5 rounded-lg text-sm transition-colors ${
+                                childActive
+                                  ? "bg-blue-50 text-blue-700 font-medium"
+                                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                              }`}
+                            >
+                              {child.name}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
 
             {/* DID Tools */}
             <div className="pt-4 mt-4 border-t border-slate-200">

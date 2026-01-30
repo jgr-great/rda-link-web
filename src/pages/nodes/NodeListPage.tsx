@@ -8,7 +8,7 @@ import type {
 } from "@/types/node";
 import type { PaginatedResponse } from "@/types";
 import { nodesApi } from "@/api/nodes";
-import { LoadingSpinner, ErrorAlert } from "@/components/ui";
+import { ErrorAlert, Pagination, TableSkeleton } from "@/components/ui";
 import { NodeFilters, NodeTableRow } from "@/components/nodes";
 
 export function NodeListPage() {
@@ -131,86 +131,74 @@ export function NodeListPage() {
       </div>
 
       {/* Content */}
-      {loading && !nodes ? (
-        <div className="flex items-center justify-center py-20">
-          <LoadingSpinner />
-        </div>
-      ) : error ? (
+      {error ? (
         <ErrorAlert message={error} onRetry={loadData} />
-      ) : nodes && nodes.data.length === 0 ? (
-        <div className="text-center py-20 bg-white border border-slate-200 rounded-lg">
-          <p className="text-slate-500">暂无节点数据</p>
-        </div>
       ) : (
-        nodes && (
-          <>
-            {/* Table */}
-            <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-              <table className="w-full">
-                <thead className="bg-slate-50 border-b border-slate-200">
-                  <tr>
-                    <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">
-                      节点
-                    </th>
-                    <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">
-                      角色
-                    </th>
-                    <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">
-                      状态
-                    </th>
-                    <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">
-                      域名
-                    </th>
-                    <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">
-                      入网日期
-                    </th>
-                    <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">
-                      心跳
-                    </th>
-                  </tr>
-                </thead>
+        <>
+          {/* Table */}
+          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+            <table className="w-full">
+              <thead className="bg-slate-50 border-b border-slate-200">
+                <tr>
+                  <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">
+                    节点
+                  </th>
+                  <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">
+                    角色
+                  </th>
+                  <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">
+                    状态
+                  </th>
+                  <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">
+                    域名
+                  </th>
+                  <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">
+                    入网日期
+                  </th>
+                  <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">
+                    心跳
+                  </th>
+                </tr>
+              </thead>
+              {loading && !nodes ? (
+                <TableSkeleton rows={5} columns={6} />
+              ) : nodes && nodes.data.length === 0 ? (
                 <tbody className="divide-y divide-slate-100">
-                  {nodes.data.map((node) => (
-                    <NodeTableRow
-                      key={node.did}
-                      node={node}
-                      onClick={() => handleNodeClick(node)}
-                    />
-                  ))}
+                  <tr>
+                    <td
+                      colSpan={6}
+                      className="text-center py-20 text-slate-500"
+                    >
+                      暂无节点数据
+                    </td>
+                  </tr>
                 </tbody>
-              </table>
-            </div>
+              ) : (
+                nodes && (
+                  <tbody className="divide-y divide-slate-100">
+                    {nodes.data.map((node) => (
+                      <NodeTableRow
+                        key={node.did}
+                        node={node}
+                        onClick={() => handleNodeClick(node)}
+                      />
+                    ))}
+                  </tbody>
+                )
+              )}
+            </table>
+          </div>
 
-            {/* Pagination */}
-            {nodes.pagination.total > pageSize && (
-              <div className="flex items-center justify-between mt-4">
-                <span className="text-sm text-slate-500">
-                  共 {nodes.pagination.total} 条记录
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    disabled={page === 1}
-                    className="px-3 py-1.5 text-sm border border-slate-200 rounded hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    上一页
-                  </button>
-                  <span className="text-sm text-slate-600">
-                    第 {page} 页 / 共{" "}
-                    {Math.ceil(nodes.pagination.total / pageSize)} 页
-                  </span>
-                  <button
-                    onClick={() => setPage((p) => p + 1)}
-                    disabled={!nodes.pagination.hasMore}
-                    className="px-3 py-1.5 text-sm border border-slate-200 rounded hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    下一页
-                  </button>
-                </div>
-              </div>
-            )}
-          </>
-        )
+          {/* Pagination */}
+          {nodes && nodes.pagination.total > 0 && (
+            <Pagination
+              currentPage={page}
+              totalItems={nodes.pagination.total}
+              pageSize={pageSize}
+              onPageChange={setPage}
+            />
+          )}
+        </>
       )}
     </div>
   );

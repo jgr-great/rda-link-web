@@ -12,3 +12,7 @@ export * from './Card'
 export * from './Modal'
 export * from './StepIndicator'
 export * from './StatusBadge'
+export * from './Badge'
+export * from './Pagination'
+export * from './Skeleton'
+

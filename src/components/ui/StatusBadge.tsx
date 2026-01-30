@@ -1,5 +1,7 @@
 /**
  * Status Badge Component
+ * 
+ * @deprecated For new code, prefer using Badge from '@/components/ui/Badge'
  */
 
 type BadgeVariant = "success" | "error" | "warning" | "info" | "neutral";
@@ -32,19 +34,3 @@ export function StatusBadge({
   );
 }
 
-/**
- * DID Status Badge (preset styles)
- */
-export function DIDStatusBadge({
-  status,
-}: {
-  status: "active" | "deactivated" | string;
-}) {
-  if (status === "active") {
-    return <StatusBadge status="活跃" variant="success" />;
-  }
-  if (status === "deactivated") {
-    return <StatusBadge status="已停用" variant="error" />;
-  }
-  return <StatusBadge status={status} variant="neutral" />;
-}

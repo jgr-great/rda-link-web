@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom'
-import { useConnection } from 'wagmi'
+import { useWalletSync } from '@/hooks/useWalletSync'
 import { useAuthStore } from '@/stores/auth'
 import { capabilityInfo } from '@/services/mock/data'
 
 export function HomePage() {
   const { isLoggedIn, identityLevel, did, didDocument, capabilities, user } = useAuthStore()
-  const { address, isConnected } = useConnection()
+  const { address, isConnected } = useWalletSync()
 
   return (
     <div className="max-w-4xl mx-auto">
