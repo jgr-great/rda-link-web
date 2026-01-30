@@ -1,15 +1,16 @@
 import { useState, useEffect } from "react";
-import { useConnection, useSignMessage, useDisconnect } from "wagmi";
+import { useSignMessage, useDisconnect } from "wagmi";
+import { useWalletSync } from "@/hooks/useWalletSync";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useAuthStore } from "@/stores/auth";
 import { walletApi } from "@/api";
 import type { WalletBinding } from "@/types";
 
 export function WalletsPage() {
-  const { address, isConnected } = useConnection();
+  const { address, isConnected } = useWalletSync();
   const signMessage = useSignMessage();
   const disconnect = useDisconnect();
-  const { isLoggedIn } = useAuthStore();
+  const { isLoggedIn, did, hasDID } = useAuthStore();
 
   const [wallets, setWallets] = useState<WalletBinding[]>([]);
   const [loading, setLoading] = useState(true);
@@ -155,6 +156,12 @@ export function WalletsPage() {
                   {address.slice(0, 6)}...{address.slice(-4)}
                 </div>
                 <div className="text-xs text-green-600">已连接</div>
+                {hasDID && did && (
+                  <div className="text-xs text-slate-500 mt-1">
+                    已关联 DID:{" "}
+                    <span className="font-mono">{did.slice(0, 20)}...</span>
+                  </div>
+                )}
               </div>
             </div>
             <div className="flex gap-2">

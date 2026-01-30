@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import type { GovernanceVote, VoteStatus } from "@/types/node";
 import { federationApi } from "@/api/federation";
-import { LoadingSpinner, ErrorAlert } from "@/components/ui";
+import { ErrorAlert, CardSkeleton } from "@/components/ui";
 import { VoteCard } from "@/components/federation";
 
 export function VotesPage() {
@@ -99,13 +99,18 @@ export function VotesPage() {
         />
       </div>
 
+      {/* Error */}
+      {error && (
+        <ErrorAlert message={error} onRetry={loadData} className="mb-6" />
+      )}
+
       {/* Content */}
       {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <LoadingSpinner />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <CardSkeleton key={i} />
+          ))}
         </div>
-      ) : error ? (
-        <ErrorAlert message={error} onRetry={loadData} />
       ) : votes.length === 0 ? (
         <div className="text-center py-20 bg-white border border-slate-200 rounded-lg">
           <p className="text-slate-500">暂无投票记录</p>

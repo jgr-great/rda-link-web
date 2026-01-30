@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import type { GovernanceVote } from "@/types/node";
 import { federationApi } from "@/api/federation";
-import { LoadingSpinner, ErrorAlert, Card } from "@/components/ui";
+import { ErrorAlert, Card, CardSkeleton, SuccessAlert } from "@/components/ui";
 import { VoteProgress, CastVoteModal } from "@/components/federation";
 import { VOTE_TYPE_CONFIG, VOTE_STATUS_CONFIG } from "@/constants/nodes";
 import { useAuthStore } from "@/stores/auth";
@@ -22,6 +22,7 @@ export function VoteDetailPage() {
   const [voteModalType, setVoteModalType] = useState<
     "approve" | "reject" | null
   >(null);
+  const [voteSuccess, setVoteSuccess] = useState<string | null>(null);
 
   // Load data
   const loadData = useCallback(async () => {
@@ -54,17 +55,38 @@ export function VoteDetailPage() {
       signature: "mock-signature",
     });
 
-    if (result.thresholdReached) {
-      alert(approve ? "投票已通过" : "投票已被否决");
-    }
-
+    setVoteSuccess(
+      result.thresholdReached
+        ? approve
+          ? "投票已通过，提案已生效"
+          : "投票已被否决"
+        : "投票成功"
+    );
+    setVoteModalType(null);
     await loadData();
   };
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <LoadingSpinner />
+      <div className="p-6">
+        <div className="flex items-center gap-2 text-sm text-slate-500 mb-6">
+          <span>联盟管理</span>
+          <span>/</span>
+          <span>治理投票</span>
+          <span>/</span>
+          <span>投票详情</span>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            <CardSkeleton />
+            <CardSkeleton />
+            <CardSkeleton />
+          </div>
+          <div className="space-y-6">
+            <CardSkeleton />
+            <CardSkeleton />
+          </div>
+        </div>
       </div>
     );
   }
@@ -85,6 +107,15 @@ export function VoteDetailPage() {
 
   return (
     <div className="p-6">
+      {/* Success feedback */}
+      {voteSuccess && (
+        <SuccessAlert
+          message={voteSuccess}
+          className="mb-6"
+          onDismiss={() => setVoteSuccess(null)}
+        />
+      )}
+
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-slate-500 mb-4">
         <button

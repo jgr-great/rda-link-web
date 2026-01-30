@@ -3,6 +3,12 @@ import { useAuthStore } from '@/stores/auth'
 import { capabilityInfo } from '@/services/mock/data'
 import type { DIDCapability } from '@/types'
 
+// Mock: 能力申请记录
+const MOCK_APPLICATIONS = [
+  { id: 'app-1', type: 'KYC', label: 'KYC 基础认证', status: 'PENDING' as const, appliedAt: '2025-01-20' },
+  { id: 'app-2', type: 'EXPERT', label: '专家资质认证', status: 'APPROVED' as const, appliedAt: '2025-01-15', resolvedAt: '2025-01-18' },
+]
+
 export function CapabilitiesPage() {
   const { isLoggedIn, hasDID, did, capabilities, identityLevel } = useAuthStore()
 
@@ -67,6 +73,40 @@ export function CapabilitiesPage() {
           </div>
         </div>
       </div>
+
+      {/* 申请记录 */}
+      {MOCK_APPLICATIONS.length > 0 && (
+        <div className="bg-white rounded-xl border border-slate-200 p-6 mb-6">
+          <h2 className="text-lg font-semibold text-slate-900 mb-4">申请记录</h2>
+          <div className="space-y-3">
+            {MOCK_APPLICATIONS.map((app) => (
+              <div
+                key={app.id}
+                className="flex items-center justify-between p-4 rounded-lg border border-slate-200"
+              >
+                <div>
+                  <div className="font-medium text-slate-900">{app.label}</div>
+                  <div className="text-sm text-slate-500">
+                    申请时间: {app.appliedAt}
+                    {app.resolvedAt && ` · 处理时间: ${app.resolvedAt}`}
+                  </div>
+                </div>
+                <span
+                  className={`px-2 py-1 text-xs font-medium rounded-full ${
+                    app.status === 'PENDING'
+                      ? 'bg-amber-100 text-amber-700'
+                      : app.status === 'APPROVED'
+                        ? 'bg-green-100 text-green-700'
+                        : 'bg-red-100 text-red-700'
+                  }`}
+                >
+                  {app.status === 'PENDING' ? '审核中' : app.status === 'APPROVED' ? '已通过' : '已拒绝'}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* 能力统计 */}
       <div className="grid grid-cols-3 gap-4 mb-6">

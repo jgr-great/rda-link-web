@@ -6,7 +6,7 @@ import type {
   GovernanceVote,
 } from "@/types/node";
 import { federationApi } from "@/api/federation";
-import { LoadingSpinner, ErrorAlert, Card } from "@/components/ui";
+import { ErrorAlert, Card, CardSkeleton } from "@/components/ui";
 import { BlockHistory } from "@/components/federation";
 import { truncateAddress } from "@/lib/format";
 
@@ -51,8 +51,27 @@ export function MemberDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <LoadingSpinner />
+      <div className="p-6">
+        <div className="flex items-center gap-2 text-sm text-slate-500 mb-6">
+          <span>联盟管理</span>
+          <span>/</span>
+          <span>成员详情</span>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <CardSkeleton key={i} className="p-4" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            <CardSkeleton />
+            <CardSkeleton />
+            <CardSkeleton />
+          </div>
+          <div className="space-y-4">
+            <CardSkeleton />
+          </div>
+        </div>
       </div>
     );
   }
@@ -139,6 +158,16 @@ export function MemberDetailPage() {
               <InfoRow label="位置" value={member.location} />
               <InfoRow label="运营方" value={member.operator} />
               <InfoRow label="API 端点" value={member.endpoint} />
+              {member.publicKey && (
+                <div className="col-span-2">
+                  <dt className="text-slate-500 mb-0.5">公钥</dt>
+                  <dd className="text-slate-900 font-mono text-xs break-all">
+                    {typeof member.publicKey === "object"
+                      ? JSON.stringify(member.publicKey)
+                      : String(member.publicKey)}
+                  </dd>
+                </div>
+              )}
               <InfoRow
                 label="加入时间"
                 value={new Date(member.joinedAt).toLocaleString("zh-CN")}

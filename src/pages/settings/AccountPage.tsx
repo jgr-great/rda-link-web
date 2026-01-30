@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuthStore } from '@/stores/auth'
 
 export function AccountPage() {
-  const { isLoggedIn, user, did, hasDID, identityLevel } = useAuthStore()
+  const { isLoggedIn, user, did, hasDID, identityLevel, walletAddress, isWalletConnected } = useAuthStore()
   const [changingPassword, setChangingPassword] = useState(false)
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -100,6 +100,25 @@ export function AccountPage() {
             </div>
             <LevelBadge level={identityLevel} />
           </div>
+
+          {isWalletConnected && walletAddress && (
+            <div className="p-4 bg-slate-50 rounded-lg mb-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-sm text-slate-500">已连接钱包</div>
+                  <div className="font-mono text-sm text-slate-900">
+                    {walletAddress.slice(0, 6)}...{walletAddress.slice(-4)}
+                  </div>
+                </div>
+                <Link
+                  to="/settings/wallets"
+                  className="text-sm text-blue-600 hover:text-blue-700"
+                >
+                  管理钱包 →
+                </Link>
+              </div>
+            </div>
+          )}
 
           {hasDID && did ? (
             <div className="p-4 bg-green-50 border border-green-200 rounded-lg">

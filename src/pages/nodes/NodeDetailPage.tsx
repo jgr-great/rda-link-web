@@ -61,24 +61,66 @@ export function NodeDetailPage() {
   // Handlers
   const handleSuspend = async (reason: string) => {
     if (!node) return;
-    await nodesApi.suspend(node.did, { reason, signature: "mock-signature" });
-    await loadData();
+    try {
+      await nodesApi.suspend(node.did, {
+        reason,
+        signature: "mock-signature",
+        signedAt: Date.now(),
+      });
+      setShowSuspend(false);
+      await loadData();
+    } catch (err) {
+      const msg =
+        err && typeof err === "object" && "message" in err
+          ? (err as { message: string }).message
+          : err instanceof Error
+            ? err.message
+            : "操作失败";
+      throw new Error(msg);
+    }
   };
 
   const handleResume = async () => {
     if (!node) return;
-    await nodesApi.resume(node.did, { signature: "mock-signature" });
-    await loadData();
+    try {
+      await nodesApi.resume(node.did, {
+        signature: "mock-signature",
+        signedAt: Date.now(),
+      });
+      setShowResume(false);
+      await loadData();
+    } catch (err) {
+      const msg =
+        err && typeof err === "object" && "message" in err
+          ? (err as { message: string }).message
+          : err instanceof Error
+            ? err.message
+            : "操作失败";
+      throw new Error(msg);
+    }
   };
 
   const handleDeactivate = async (reason: string, details: string) => {
     if (!node) return;
-    await nodesApi.deactivate(node.did, {
-      reason: reason as any,
-      details,
-      signature: "mock-signature",
-    });
-    await loadData();
+    try {
+      await nodesApi.deactivate(node.did, {
+        reason: reason as any,
+        details,
+        signature: "mock-signature",
+        signedAt: Date.now(),
+      });
+      setShowDeactivate(false);
+      await loadData();
+      navigate("/nodes");
+    } catch (err) {
+      const msg =
+        err && typeof err === "object" && "message" in err
+          ? (err as { message: string }).message
+          : err instanceof Error
+            ? err.message
+            : "操作失败";
+      throw new Error(msg);
+    }
   };
 
   if (loading) {

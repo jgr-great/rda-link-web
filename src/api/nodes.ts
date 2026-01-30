@@ -547,10 +547,10 @@ export const nodesApi = {
 
       const node = mockNodes.get(did)
       if (!node) {
-        throw { code: 'NODE_NOT_FOUND', message: '节点不存在' }
+        throw new Error('节点不存在')
       }
       if (node.status !== 'ONLINE') {
-        throw { code: 'INVALID_STATUS', message: '只有在线节点可以暂停' }
+        throw new Error('只有在线节点可以暂停')
       }
 
       node.status = 'SUSPENDED'
@@ -583,10 +583,10 @@ export const nodesApi = {
 
       const node = mockNodes.get(did)
       if (!node) {
-        throw { code: 'NODE_NOT_FOUND', message: '节点不存在' }
+        throw new Error('节点不存在')
       }
       if (node.status !== 'SUSPENDED') {
-        throw { code: 'INVALID_STATUS', message: '只有已暂停节点可以恢复' }
+        throw new Error('只有已暂停节点可以恢复')
       }
 
       node.status = 'ONLINE'
@@ -628,10 +628,10 @@ export const nodesApi = {
 
       const node = mockNodes.get(did)
       if (!node) {
-        throw { code: 'NODE_NOT_FOUND', message: '节点不存在' }
+        throw new Error('节点不存在')
       }
       if (node.status === 'DEACTIVATED') {
-        throw { code: 'INVALID_STATUS', message: '节点已退网' }
+        throw new Error('节点已退网')
       }
 
       node.status = 'DEACTIVATED'

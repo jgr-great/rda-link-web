@@ -6,7 +6,7 @@ import type {
   GovernanceVote,
 } from "@/types/node";
 import { federationApi } from "@/api/federation";
-import { LoadingSpinner, ErrorAlert } from "@/components/ui";
+import { ErrorAlert, CardSkeleton, TableSkeleton } from "@/components/ui";
 import {
   FederationStatusCard,
   MemberCard,
@@ -53,24 +53,13 @@ export function FederationPage() {
     loadData();
   }, [loadData]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <LoadingSpinner />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <ErrorAlert message={error} onRetry={loadData} />
-      </div>
-    );
-  }
-
   return (
     <div className="p-6">
+      {/* Error */}
+      {error && (
+        <ErrorAlert message={error} onRetry={loadData} className="mb-6" />
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-slate-900">联盟管理</h1>
@@ -88,10 +77,18 @@ export function FederationPage() {
       </div>
 
       {/* Status Overview */}
-      {status && <FederationStatusCard status={status} className="mb-6" />}
+      {loading ? (
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <CardSkeleton key={i} />
+          ))}
+        </div>
+      ) : (
+        status && <FederationStatusCard status={status} className="mb-6" />
+      )}
 
       {/* Active Votes Section */}
-      {activeVotes.length > 0 && (
+      {!loading && activeVotes.length > 0 && (
         <div className="mb-6">
           <h2 className="text-lg font-semibold text-slate-900 mb-4">
             进行中的投票
@@ -156,7 +153,31 @@ export function FederationPage() {
           </div>
         </div>
 
-        {members.length === 0 ? (
+        {loading ? (
+          viewMode === "card" ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[1, 2, 3, 4].map((i) => (
+                <CardSkeleton key={i} />
+              ))}
+            </div>
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+              <table className="w-full">
+                <thead className="bg-slate-50 border-b border-slate-200">
+                  <tr>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">成员</th>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">状态</th>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">区块高度</th>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">最后出块</th>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">投票权重</th>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-slate-600">加入时间</th>
+                  </tr>
+              </thead>
+              <TableSkeleton rows={4} columns={6} />
+            </table>
+            </div>
+          )
+        ) : members.length === 0 ? (
           <div className="text-center py-20 bg-white border border-slate-200 rounded-lg">
             <p className="text-slate-500">暂无成员数据</p>
           </div>
