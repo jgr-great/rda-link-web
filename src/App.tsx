@@ -13,8 +13,6 @@ import { DIDListPage } from "./pages/did/DIDListPage";
 import { DIDCreatePage } from "./pages/did/DIDCreatePage";
 import { DIDDetailPage } from "./pages/did/DIDDetailPage";
 import { DIDResolvePage } from "./pages/did/DIDResolvePage";
-import { DIDEditPage } from "./pages/did/DIDEditPage";
-import { DIDHistoryPage } from "./pages/did/DIDHistoryPage";
 import { KeygenToolPage } from "./pages/did/KeygenToolPage";
 
 // DID Upgrade pages
@@ -52,7 +50,7 @@ import {
 // Settings pages
 import { AccountPage } from "./pages/settings/AccountPage";
 import { WalletsPage } from "./pages/settings/WalletsPage";
-import { CapabilitiesPage } from "./pages/settings/CapabilitiesPage";
+import { MyDIDPage } from "./pages/settings/MyDIDPage";
 
 // Other pages
 import { HomePage } from "./pages/HomePage";
@@ -78,8 +76,6 @@ function App() {
         <Route path="/did/resolve" element={<DIDResolvePage />} />
         <Route path="/did/tools/keygen" element={<KeygenToolPage />} />
         <Route path="/did/:did" element={<DIDDetailPage />} />
-        <Route path="/did/:did/edit" element={<DIDEditPage />} />
-        <Route path="/did/:did/history" element={<DIDHistoryPage />} />
 
         {/* DID Upgrade */}
         <Route path="/did/upgrade" element={<UpgradeHubPage />} />
@@ -117,8 +113,8 @@ function App() {
         <Route path="/settings" element={<SettingsLayout />}>
           <Route index element={<Navigate to="/settings/account" replace />} />
           <Route path="account" element={<AccountPage />} />
+          <Route path="did" element={<MyDIDPage />} />
           <Route path="wallets" element={<WalletsPage />} />
-          <Route path="capabilities" element={<CapabilitiesPage />} />
         </Route>
 
         {/* 404 */}

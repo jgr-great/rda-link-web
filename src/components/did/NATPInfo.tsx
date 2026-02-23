@@ -2,35 +2,38 @@
  * NATP Info Display Component
  */
 
-import type { DIDDocument, DIDListItem } from "@/types";
+import type { DIDDocument } from "@/types";
 
 interface NATPInfoProps {
-  didInfo: DIDListItem;
-  document?: DIDDocument | null;
+  document: DIDDocument;
 }
 
-export function NATPInfo({ didInfo, document }: NATPInfoProps) {
-  const natp = document?.natp;
+export function NATPInfo({ document }: NATPInfoProps) {
+  const natp = document.natp;
+
+  if (!natp) {
+    return <div className="text-sm text-slate-500">无 NATP 扩展信息</div>;
+  }
 
   return (
     <div className="space-y-3">
-      <InfoRow label="角色" value={didInfo.role} />
+      <InfoRow label="角色" value={natp.role} />
 
-      {natp?.kybStatus && <InfoRow label="KYB 状态" value={natp.kybStatus} />}
+      {natp.kybStatus && <InfoRow label="KYB 状态" value={natp.kybStatus} />}
 
-      {natp?.kycStatus && (
+      {natp.registeredAt && (
         <InfoRow
-          label="KYC 状态"
-          value={`${natp.kycStatus}${natp.kycLevel ? ` (${natp.kycLevel})` : ""}`}
+          label="注册时间"
+          value={new Date(natp.registeredAt).toLocaleString("zh-CN")}
         />
       )}
 
-      {natp?.walletAddress && (
-        <InfoRow label="钱包地址" value={natp.walletAddress} mono />
+      {natp.jurisdictions && natp.jurisdictions.length > 0 && (
+        <InfoRow label="管辖区域" value={natp.jurisdictions.join(", ")} />
       )}
 
-      {natp?.jurisdictions && natp.jurisdictions.length > 0 && (
-        <InfoRow label="管辖区域" value={natp.jurisdictions.join(", ")} />
+      {natp.accounts && natp.accounts.length > 0 && (
+        <InfoRow label="关联账户" value={natp.accounts.length.toString()} />
       )}
     </div>
   );

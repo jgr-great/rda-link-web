@@ -2,8 +2,8 @@ import { Outlet, Link, useLocation } from 'react-router-dom'
 
 const settingsNav = [
   { name: '账户设置', href: '/settings/account' },
+  { name: '我的 DID', href: '/settings/did' },
   { name: '钱包管理', href: '/settings/wallets' },
-  { name: '我的能力', href: '/settings/capabilities' },
 ]
 
 export function SettingsLayout() {

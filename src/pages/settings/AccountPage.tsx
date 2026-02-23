@@ -59,21 +59,6 @@ export function AccountPage() {
     }
   }
 
-  const handleUnbindDID = async () => {
-    if (!confirm('确定要解绑 DID 吗？')) return
-
-    setError('')
-    setSuccess('')
-
-    try {
-      await identityApi.unbindMyDID()
-      useAuthStore.getState().clearDID()
-      setSuccess('DID 已解绑')
-    } catch (err: any) {
-      setError(err.message || '解绑失败')
-    }
-  }
-
   return (
     <div>
       <div className="mb-6">
@@ -193,20 +178,12 @@ export function AccountPage() {
                       <div className="text-sm text-green-700">已创建 DID</div>
                       <div className="font-mono text-sm text-green-800 break-all">{did}</div>
                     </div>
-                    <div className="flex gap-2">
-                      <Link
-                        to={`/did/${encodeURIComponent(did)}`}
-                        className="text-sm text-green-700 hover:text-green-800"
-                      >
-                        查看详情
-                      </Link>
-                      <button
-                        onClick={handleUnbindDID}
-                        className="text-sm text-red-600 hover:text-red-700"
-                      >
-                        解绑
-                      </button>
-                    </div>
+                    <Link
+                      to="/settings/did"
+                      className="text-sm text-green-700 hover:text-green-800"
+                    >
+                      查看 →
+                    </Link>
                   </div>
                 </div>
               ) : (
