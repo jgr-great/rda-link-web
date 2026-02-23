@@ -37,6 +37,18 @@ import { MemberDetailPage } from "./pages/federation/MemberDetailPage";
 import { VotesPage } from "./pages/federation/VotesPage";
 import { VoteDetailPage } from "./pages/federation/VoteDetailPage";
 
+// Asset pages
+import { AssetListPage } from "./pages/assets/AssetListPage";
+import { AssetDetailPage } from "./pages/assets/AssetDetailPage";
+import { IssuerManifestPage } from "./pages/assets/IssuerManifestPage";
+import { AssetRegisterPage } from "./pages/assets/AssetRegisterPage";
+
+// Endorsement pages
+import {
+  EndorsementListPage,
+  EndorsementDetailPage,
+} from "./pages/endorsements";
+
 // Settings pages
 import { AccountPage } from "./pages/settings/AccountPage";
 import { WalletsPage } from "./pages/settings/WalletsPage";
@@ -89,6 +101,17 @@ function App() {
         <Route path="/federation/votes" element={<VotesPage />} />
         <Route path="/federation/votes/:id" element={<VoteDetailPage />} />
         <Route path="/federation/:did" element={<MemberDetailPage />} />
+
+        {/* Assets */}
+        <Route path="/assets" element={<AssetListPage />} />
+        <Route path="/assets/register" element={<AssetRegisterPage />} />
+        <Route path="/assets/register/:id" element={<AssetRegisterPage />} />
+        <Route path="/assets/issuer/:did" element={<IssuerManifestPage />} />
+        <Route path="/assets/:id" element={<AssetDetailPage />} />
+
+        {/* Endorsements */}
+        <Route path="/endorsements" element={<EndorsementListPage />} />
+        <Route path="/endorsements/:id" element={<EndorsementDetailPage />} />
 
         {/* Settings */}
         <Route path="/settings" element={<SettingsLayout />}>
