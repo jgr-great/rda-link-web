@@ -1,0 +1,531 @@
+openapi: 3.0.3
+info:
+  title: RDAL Authentication API
+  description: |
+    Authentication API providing multiple auth methods and session management.
+
+    Auth methods:
+    - **Password**: Username/password
+    - **SIWE**: Sign-In with Ethereum (EVM address + signature)
+
+    Session:
+    - JWT access token + refresh token
+    - Session list, refresh, logout
+  version: 1.0.0
+  contact:
+    name: RDA Link Team
+
+servers:
+  - url: /api/v1
+    description: API v1 (auth paths under /auth)
+
+tags:
+  - name: Authentication
+    description: Login
+  - name: Session
+    description: Session management
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ---------------------------------------------------------------------------
+  # Registration
+  # ---------------------------------------------------------------------------
+  /auth/register:
+    post:
+      tags: [Authentication]
+      summary: Public registration
+      description: Create a new account with email and password, auto-login on success.
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Registration success, auto-logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          description: Email already registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  # ---------------------------------------------------------------------------
+  # Password Login
+  # ---------------------------------------------------------------------------
+  /auth/password/login:
+    post:
+      tags: [Authentication]
+      summary: Password login
+      operationId: loginPassword
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordLoginRequest"
+      responses:
+        "200":
+          description: Login success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: 账户已禁用或已锁定
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  # ---------------------------------------------------------------------------
+  # SIWE (Sign-In with Ethereum)
+  # ---------------------------------------------------------------------------
+  /auth/siwe/message:
+    get:
+      tags: [Authentication]
+      summary: Get SIWE message (query params)
+      operationId: getSIWEMessage
+      security: []
+      parameters:
+        - name: address
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: chain_id
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: SIWE message to sign
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SIWEMessageDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "503":
+          description: SIWE 未配置
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags: [Authentication]
+      summary: Get SIWE message (body)
+      operationId: postSIWEMessage
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SIWEMessageRequest"
+      responses:
+        "200":
+          description: SIWE message to sign
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SIWEMessageDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "503":
+          description: SIWE 未配置
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /auth/siwe/login:
+    post:
+      tags: [Authentication]
+      summary: SIWE login
+      operationId: loginSIWE
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SIWELoginRequest"
+      responses:
+        "200":
+          description: Login success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: 账户已禁用或已锁定
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: SIWE 未配置
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  # ---------------------------------------------------------------------------
+  # Session
+  # ---------------------------------------------------------------------------
+  /auth/token/refresh:
+    post:
+      tags: [Session]
+      summary: Refresh token
+      operationId: refreshToken
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshTokenRequest"
+      responses:
+        "200":
+          description: New token pair
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPairDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /auth/logout:
+    post:
+      tags: [Session]
+      summary: Logout current session
+      description: 需要 Bearer token，X-Session-ID 由中间件从 token 注入
+      operationId: logout
+      responses:
+        "204":
+          description: Logged out
+        "400":
+          description: Session ID 缺失
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /auth/logout/all:
+    post:
+      tags: [Session]
+      summary: Logout all sessions for current identity
+      description: 需要 Bearer token，X-Identity-ID 由中间件从 token 注入
+      operationId: logoutAll
+      responses:
+        "204":
+          description: All sessions ended
+        "400":
+          description: Identity ID 缺失
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /auth/sessions:
+    get:
+      tags: [Session]
+      summary: List active sessions
+      operationId: listSessions
+      responses:
+        "200":
+          description: Session list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionListDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /auth/sessions/{id}:
+    delete:
+      tags: [Session]
+      summary: Revoke a session
+      operationId: revokeSession
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Session revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevokeSessionDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: user@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+
+    PasswordLoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+
+    SIWEMessageRequest:
+      type: object
+      required: [address]
+      properties:
+        address:
+          type: string
+        chain_id:
+          type: integer
+          default: 1
+
+    SIWELoginRequest:
+      type: object
+      required: [message, signature]
+      properties:
+        message:
+          type: string
+        signature:
+          type: string
+
+    RefreshTokenRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token:
+          type: string
+
+    IdentitySummary:
+      type: object
+      description: Identity info in login/session (did from account)
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [OPERATOR, USER]
+        subject:
+          type: string
+        display_name:
+          type: string
+        did:
+          type: string
+          nullable: true
+          description: Account's bound DID (from account, not identity)
+
+    LoginResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        token_type:
+          type: string
+          example: Bearer
+        expires_in:
+          type: integer
+        identity:
+          $ref: "#/components/schemas/IdentitySummary"
+
+    LoginDataResponse:
+      type: object
+      description: 与实现一致，使用 data 包装
+      properties:
+        data:
+          $ref: "#/components/schemas/LoginResponse"
+
+    SIWEMessageResponse:
+      type: object
+      properties:
+        nonce:
+          type: string
+        message:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+
+    SIWEMessageDataResponse:
+      type: object
+      description: 与实现一致，使用 data 包装
+      properties:
+        data:
+          $ref: "#/components/schemas/SIWEMessageResponse"
+
+    TokenPairResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        token_type:
+          type: string
+        expires_in:
+          type: integer
+
+    TokenPairDataResponse:
+      type: object
+      description: 与实现一致，使用 data 包装
+      properties:
+        data:
+          $ref: "#/components/schemas/TokenPairResponse"
+
+    SessionItem:
+      type: object
+      properties:
+        id:
+          type: string
+        identity_id:
+          type: string
+        provider:
+          type: string
+        user_agent:
+          type: string
+        ip_address:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        last_active_at:
+          type: string
+          format: date-time
+        refresh_until:
+          type: string
+          format: date-time
+
+    SessionListResponse:
+      type: array
+      items:
+        $ref: "#/components/schemas/SessionItem"
+
+    SessionListDataResponse:
+      type: object
+      description: 与实现一致，使用 data 包装
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SessionItem"
+
+    RevokeSessionDataResponse:
+      type: object
+      description: 与实现一致，使用 data 包装
+      properties:
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: "Session revoked"
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InternalError:
+      description: Internal error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"

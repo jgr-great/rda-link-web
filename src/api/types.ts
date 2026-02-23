@@ -1,96 +1,75 @@
-import type { 
-  User, 
-  DIDDocument, 
-  DIDCapability,
-  KYCStatus,
-  KYCLevel,
-  VerificationMethod,
+import type {
+  IdentitySummary,
   ServiceEndpoint,
+  VerificationMethod,
+  DIDDocument,
+  DIDCapability,
 } from '@/types'
 
-// ============================================================================
-// 通用响应
-// ============================================================================
-
-export interface ApiResponse<T> {
-  success: boolean
+export interface DataResponse<T> {
   data: T
-  message?: string
-}
-
-export interface PaginatedRequest {
-  limit?: number
-  offset?: number
-}
-
-export interface PaginatedResponse<T> {
-  data: T[]
-  pagination: {
-    total: number
-    limit: number
-    offset: number
-    hasMore: boolean
-  }
-}
-
-// ============================================================================
-// Auth API
-// ============================================================================
-
-export interface LoginRequest {
-  email: string
-  password: string
-}
-
-export interface LoginResponse {
-  user: User
-  accessToken: string
-  refreshToken: string
-  expiresIn: number
 }
 
 export interface RegisterRequest {
   email: string
   password: string
-  code?: string // 验证码
 }
 
-export interface SendCodeRequest {
-  email: string
-  type: 'register' | 'login' | 'reset'
+export interface PasswordLoginRequest {
+  username: string
+  password: string
 }
 
-// ============================================================================
-// Wallet API
-// ============================================================================
+export interface SIWEMessageRequest {
+  address: string
+  chain_id?: number
+}
 
-export interface WalletNonceResponse {
+export interface SIWELoginRequest {
+  message: string
+  signature: string
+}
+
+export interface RefreshTokenRequest {
+  refresh_token: string
+}
+
+export interface LoginResponse {
+  access_token: string
+  refresh_token: string
+  token_type: string
+  expires_in: number
+  identity: IdentitySummary
+}
+
+export interface SIWEMessageResponse {
   nonce: string
   message: string
-  expiresAt: string
+  expires_at: string
 }
 
-export interface WalletBindRequest {
-  address: string
-  signature: string
-  nonce: string
+export interface TokenPairResponse {
+  access_token: string
+  refresh_token: string
+  token_type: string
+  expires_in: number
 }
 
-export interface WalletCheckDIDResponse {
-  hasDID: boolean
-  did?: string
-  didDocument?: DIDDocument
+export interface PatchMeRequest {
+  display_name?: string
+  email?: string | null
+  metadata?: Record<string, unknown>
 }
 
-// ============================================================================
-// DID API
-// ============================================================================
+export interface BindDIDRequest {
+  did: string
+}
 
 export interface DIDRegisterRequest {
   namespace: 'main' | 'node' | 'user'
   publicKeyJwk: JsonWebKey
   signature: string
-  signedAt: number // Unix timestamp
+  signedAt: number
   services?: ServiceEndpoint[]
   natp?: {
     role?: 'MAIN' | 'ISSUER' | 'AUDITOR' | 'CUSTODIAN' | 'CREATOR' | 'INVESTOR'
@@ -105,18 +84,25 @@ export interface DIDRegisterResponse {
   document: DIDDocument
 }
 
-export interface DIDListRequest extends PaginatedRequest {
+export interface DIDListRequest {
   namespace?: 'main' | 'node' | 'user'
-  status?: 'active' | 'deactivated'
-  role?: string
-  search?: string
+  status?: 'pending' | 'confirmed'
+  limit?: number
+  offset?: number
+}
+
+export interface ListDIDsResponse {
+  documents: DIDDocument[]
+  total: number
+  limit: number
+  offset: number
 }
 
 export interface DIDUpdateRequest {
   addKeys?: VerificationMethod[]
-  removeKeys?: string[] // Key fragment IDs (e.g., "key-2")
+  removeKeys?: string[]
   addServices?: ServiceEndpoint[]
-  removeServices?: string[] // Service fragment IDs (e.g., "sidecar-1")
+  removeServices?: string[]
   updateNatp?: {
     role?: 'MAIN' | 'ISSUER' | 'AUDITOR' | 'CUSTODIAN' | 'CREATOR' | 'INVESTOR'
     jurisdictions?: string[]
@@ -124,55 +110,21 @@ export interface DIDUpdateRequest {
     kybStatus?: 'PENDING' | 'VERIFIED' | 'SUSPENDED' | 'REVOKED'
   }
   signature: string
-  signedAt: number // Unix timestamp
+  signedAt: number
+}
+
+export interface DIDUpdateResponse {
+  did: string
+  document: DIDDocument
 }
 
 export interface DIDDeactivateRequest {
-  reason?: string // Optional reason for deactivation
+  reason?: string
   signature: string
-  signedAt: number // Unix timestamp
+  signedAt: number
 }
 
-export interface DIDHistoryItem {
-  versionId: string
-  timestamp: string
-  action: 'create' | 'update' | 'deactivate'
-  changes: string[]
-  txHash?: string
-}
-
-// ============================================================================
-// Capabilities API
-// ============================================================================
-
-export interface StartKYCRequest {
-  level: KYCLevel
-  redirectUrl?: string
-}
-
-export interface StartKYCResponse {
-  sessionId: string
-  redirectUrl: string
-  expiresAt: string
-}
-
-export interface KYCStatusResponse {
-  status: KYCStatus
-  level?: KYCLevel
-  verifiedAt?: string
-  rejectionReason?: string
-}
-
-export interface ApplyExpertRequest {
-  expertType: 'LEGAL' | 'FINANCIAL' | 'TECHNICAL' | 'VALUATION'
-  licenseNumber: string
-  licensePhoto?: string // base64 or URL
-  description?: string
-}
-
-export interface ExpertStatusResponse {
-  status: 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED'
-  expertType?: string
-  approvedAt?: string
-  rejectionReason?: string
+export interface DIDDeactivateResponse {
+  did: string
+  deactivated: boolean
 }

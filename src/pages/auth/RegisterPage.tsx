@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/auth'
+import { authApi } from '@/api'
 
 export function RegisterPage() {
   const navigate = useNavigate()
@@ -13,32 +14,28 @@ export function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setLoading(true)
     setError('')
 
     if (password !== confirmPassword) {
       setError('两次输入的密码不一致')
-      setLoading(false)
       return
     }
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 500))
+    setLoading(true)
 
-    // Create new user
-    const newUser = {
-      id: `user-${Date.now()}`,
-      email,
-      emailVerified: false,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      identityLevel: 0 as const,
-      wallets: [],
+    try {
+      const response = await authApi.register({ email, password })
+      login(response)
+      navigate('/')
+    } catch (err: any) {
+      if (err.status === 409) {
+        setError('该邮箱已被注册')
+      } else {
+        setError(err.message || '注册失败')
+      }
+    } finally {
+      setLoading(false)
     }
-
-    login(newUser, 'mock-access-token')
-    setLoading(false)
-    navigate('/')
   }
 
   return (

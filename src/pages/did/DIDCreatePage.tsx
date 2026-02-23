@@ -6,10 +6,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useConnection, useSignMessage } from 'wagmi'
 import { useAuthStore } from '@/stores/auth'
-import { didApi } from '@/api'
-import { buildSigningMessage, previewDIDIdentifier } from '@/lib/signing'
+import { didApi, identityApi } from '@/api'
+import { buildSigningMessage, previewDIDIdentifier, recoverPublicKeyJwk } from '@/lib/signing'
 import { parseSigningError } from '@/lib/errors'
-import { PrerequisiteGuard, CapabilityBadge, AlreadyHasDID } from '@/components/did'
+import { PrerequisiteGuard, AlreadyHasDID } from '@/components/did'
 import {
   ErrorAlert,
   LoadingSpinner,
@@ -106,10 +106,11 @@ function DIDCreateContent() {
       })
 
       const signature = await signMessage.mutateAsync({ message })
+      const publicKeyJwk = await recoverPublicKeyJwk(message, signature as `0x${string}`)
 
       const result = await didApi.register({
         namespace: 'user',
-        publicKeyJwk: {},
+        publicKeyJwk,
         signature,
         signedAt: timestamp,
         natp: {
@@ -117,6 +118,8 @@ function DIDCreateContent() {
           capabilities: INITIAL_CAPABILITIES,
         },
       })
+
+      await identityApi.bindMyDID(result.did)
 
       setDID(result.did, result.document)
       setState((s) => ({
@@ -296,30 +299,18 @@ function SuccessStep({ did }: { did: string }) {
       </div>
 
       <div className="bg-slate-50 rounded-xl p-4 mb-6 text-left">
-        <h3 className="font-medium text-slate-900 mb-2">当前能力</h3>
-        <ul className="text-sm text-slate-600 space-y-1">
-          <li>🎫 申请访问 (TICKET_REQUEST)</li>
-          <li>👁️ 查看资产 (ASSET_VIEW)</li>
-        </ul>
-        <p className="text-sm text-slate-500 mt-3">
-          如需投资资产或签发证明，请升级能力。
+        <h3 className="font-medium text-slate-900 mb-2">下一步</h3>
+        <p className="text-sm text-slate-600">
+          完成 KYC/KYB 认证后，可解锁票据签发 (TICKET_ISSUE)、票据验证 (TICKET_VERIFY)、审计认证 (AUDIT_ATTEST) 等高级能力。
         </p>
       </div>
 
-      <div className="flex gap-3 justify-center">
-        <Link
-          to={`/did/${encodeURIComponent(did)}`}
-          className="px-6 py-2.5 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
-        >
-          查看详情
-        </Link>
-        <Link
-          to="/did/upgrade"
-          className="px-6 py-2.5 bg-slate-100 text-slate-700 font-medium rounded-lg hover:bg-slate-200 transition-colors"
-        >
-          升级能力
-        </Link>
-      </div>
+      <Link
+        to="/settings/account"
+        className="inline-block px-6 py-2.5 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+      >
+        查看我的账户
+      </Link>
     </div>
   )
 }
@@ -354,12 +345,8 @@ function InitialCapabilitiesInfo() {
   return (
     <div className="bg-green-50 border border-green-200 rounded-xl p-4 mb-6 text-left">
       <h3 className="font-medium text-green-800 mb-2">初始能力</h3>
-      <div className="flex flex-wrap gap-2">
-        <CapabilityBadge capability="TICKET_REQUEST" />
-        <CapabilityBadge capability="ASSET_VIEW" />
-      </div>
-      <p className="text-sm text-green-700 mt-2">
-        创建后可通过 KYC 认证解锁更多能力
+      <p className="text-sm text-green-700">
+        创建 DID 后，可通过 KYC/KYB 认证解锁票据签发、资产托管、审计认证等高级能力。
       </p>
     </div>
   )

@@ -13,8 +13,6 @@ export type SigningAction =
   | 'DID_CREATE'
   | 'DID_UPDATE'
   | 'DID_DEACTIVATE'
-  | 'WALLET_BIND'
-  | 'WALLET_UNBIND'
   | 'KYC_UPGRADE'
   | 'EXPERT_APPLY'
   | 'NODE_APPLICATION'
@@ -58,8 +56,6 @@ export function buildSigningMessage(params: SigningMessageParams): {
     DID_CREATE: 'I authorize the creation of a new DID',
     DID_UPDATE: 'I authorize the update of my DID Document',
     DID_DEACTIVATE: 'I authorize the deactivation of my DID',
-    WALLET_BIND: 'I authorize binding this wallet to my account',
-    WALLET_UNBIND: 'I authorize unbinding this wallet from my account',
     KYC_UPGRADE: 'I authorize upgrading my DID capabilities via KYC',
     EXPERT_APPLY: 'I authorize applying for expert credentials',
     NODE_APPLICATION: 'I authorize submitting this node onboarding application',
@@ -142,22 +138,35 @@ export function createSignedRequest(
 // ============================================================================
 
 /**
- * 从钱包签名恢复公钥
- * 
- * 注意: 这是一个简化实现，实际生产中应使用 viem 的 recoverPublicKey
- * 或者让后端从签名中恢复公钥
+ * 从签名消息和签名中恢复 secp256k1 公钥，返回 JWK 格式
  */
-export function derivePublicKeyFromWallet(_walletAddress: string): JsonWebKey {
-  // 钱包地址是公钥 keccak256 哈希的后20字节
-  // 我们无法从地址反推公钥，但可以让后端从签名中恢复
-  // 这里返回一个占位符，实际公钥由后端从签名恢复
-  // 参数保留以保持 API 一致性，未来可能用于验证
+export async function recoverPublicKeyJwk(message: string, signature: `0x${string}`): Promise<JsonWebKey> {
+  const { hashMessage } = await import('viem')
+  const { recoverPublicKey } = await import('viem')
+
+  const hash = hashMessage(message)
+  const uncompressedKey = await recoverPublicKey({ hash, signature })
+
+  // uncompressedKey 格式: 0x04 + x(32 bytes) + y(32 bytes) = 65 bytes hex
+  const keyHex = uncompressedKey.slice(4) // 去掉 0x04 前缀
+  const xHex = keyHex.slice(0, 64)
+  const yHex = keyHex.slice(64)
+
   return {
     kty: 'EC',
     crv: 'secp256k1',
-    // x, y 将由后端从签名恢复后填充
-    // 前端只需要提供签名，后端会验证并提取公钥
+    x: hexToBase64Url(xHex),
+    y: hexToBase64Url(yHex),
   }
+}
+
+function hexToBase64Url(hex: string): string {
+  const bytes = new Uint8Array(hex.length / 2)
+  for (let i = 0; i < hex.length; i += 2) {
+    bytes[i / 2] = parseInt(hex.slice(i, i + 2), 16)
+  }
+  const base64 = btoa(String.fromCharCode(...bytes))
+  return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
 /**

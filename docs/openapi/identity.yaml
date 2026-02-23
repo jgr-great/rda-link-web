@@ -1,0 +1,553 @@
+openapi: 3.0.3
+info:
+  title: RDAL Identity API
+  description: |
+    Identity and Account management API.
+
+    - **Identity (Bearer)**: Current user profile, list identities (DID is on account)
+    - **Accounts (Admin)**: Account CRUD, includes did/has_did
+    - **Identities (Admin)**: Identity CRUD under accounts
+  version: 1.0.0
+  contact:
+    name: RDA Link Team
+
+servers:
+  - url: /api/v1
+    description: API v1 (identity paths under /identity, /admin)
+
+tags:
+  - name: Identity
+    description: Current identity (Bearer auth)
+  - name: Accounts
+    description: Account management (Admin)
+  - name: Identities
+    description: Identity management (Admin)
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ---------------------------------------------------------------------------
+  # Identity (current user, Bearer auth)
+  # ---------------------------------------------------------------------------
+  /identity/me:
+    get:
+      tags: [Identity]
+      summary: Get current identity
+      operationId: getMe
+      responses:
+        "200":
+          description: Current identity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    patch:
+      tags: [Identity]
+      summary: Update current identity profile
+      operationId: patchMe
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchMeRequest"
+      responses:
+        "200":
+          description: Updated identity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /identity/me/did:
+    post:
+      tags: [Identity]
+      summary: Bind DID to current account (DID stored on account)
+      operationId: bindMyDID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BindDIDRequest"
+      responses:
+        "204":
+          description: DID bound successfully
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: DID already bound to another account
+    delete:
+      tags: [Identity]
+      summary: Unbind DID from current account (removes from account)
+      operationId: unbindMyDID
+      responses:
+        "204":
+          description: DID unbound
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /identity/identities:
+    get:
+      tags: [Identity]
+      summary: List identities for current account
+      operationId: listMyIdentities
+      responses:
+        "200":
+          description: Identity list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityListDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  # ---------------------------------------------------------------------------
+  # Accounts (Admin)
+  # ---------------------------------------------------------------------------
+  /admin/accounts:
+    get:
+      tags: [Accounts]
+      summary: List accounts
+      operationId: listAccounts
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [ACTIVE, DISABLED, LOCKED]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+          description: 每页条数，最大 200
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Account list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountListDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Accounts]
+      summary: Create account
+      operationId: createAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAccountRequest"
+      responses:
+        "201":
+          description: Created account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /admin/accounts/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Accounts]
+      summary: Get account
+      operationId: getAccount
+      responses:
+        "200":
+          description: Account details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Accounts]
+      summary: Delete account
+      operationId: deleteAccount
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /admin/accounts/{id}/status:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      tags: [Accounts]
+      summary: Update account status
+      operationId: updateAccountStatus
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAccountStatusRequest"
+      responses:
+        "200":
+          description: Updated account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountDataResponse"
+        "204":
+          description: 更新成功但无法获取账户详情(罕见)
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ---------------------------------------------------------------------------
+  # Identities (Admin)
+  # ---------------------------------------------------------------------------
+  /admin/identities:
+    get:
+      tags: [Identities]
+      summary: List identities
+      operationId: listIdentities
+      parameters:
+        - name: account_id
+          in: query
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [OPERATOR, USER]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+          description: 每页条数，最大 200
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Identity list with total
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityListWithTotalResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Identities]
+      summary: Create identity
+      operationId: createIdentity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateIdentityRequest"
+      responses:
+        "201":
+          description: Created identity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /admin/identities/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Identities]
+      summary: Get identity
+      operationId: getIdentity
+      responses:
+        "200":
+          description: Identity details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Identities]
+      summary: Update identity
+      operationId: updateIdentity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateIdentityRequest"
+      responses:
+        "200":
+          description: Updated identity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Identities]
+      summary: Delete identity
+      operationId: deleteIdentity
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    IdentityResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        account_id:
+          type: string
+        type:
+          type: string
+          enum: [OPERATOR, USER]
+        is_default:
+          type: boolean
+        display_name:
+          type: string
+        email:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    PatchMeRequest:
+      type: object
+      properties:
+        display_name:
+          type: string
+        email:
+          type: string
+          nullable: true
+        metadata:
+          type: object
+
+    BindDIDRequest:
+      type: object
+      required: [did]
+      properties:
+        did:
+          type: string
+
+    AccountResponse:
+      type: object
+      description: Account (DID is bound at account level, not identity)
+      properties:
+        id:
+          type: string
+        subject:
+          type: string
+        status:
+          type: string
+        did:
+          type: string
+          nullable: true
+          description: Bound DID (CAIP-10 account → DID mapping)
+        has_did:
+          type: boolean
+          description: Whether account has a DID bound
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        last_login_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    CreateAccountRequest:
+      type: object
+      required: [subject]
+      properties:
+        subject:
+          type: string
+
+    UpdateAccountStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ACTIVE, DISABLED, LOCKED]
+
+    CreateIdentityRequest:
+      type: object
+      required: [account_id, type]
+      properties:
+        account_id:
+          type: string
+        type:
+          type: string
+          enum: [OPERATOR, USER]
+        display_name:
+          type: string
+        email:
+          type: string
+          nullable: true
+
+    UpdateIdentityRequest:
+      type: object
+      properties:
+        display_name:
+          type: string
+        email:
+          type: string
+          nullable: true
+        metadata:
+          type: object
+
+    IdentityDataResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/IdentityResponse"
+
+    IdentityListDataResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/IdentityResponse"
+
+    IdentityListWithTotalResponse:
+      type: object
+      description: 分页列表，与实现一致 (data.items + data.total)
+      properties:
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/IdentityResponse"
+            total:
+              type: integer
+              description: 总条数
+
+    AccountDataResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/AccountResponse"
+
+    AccountListDataResponse:
+      type: object
+      description: 分页列表，与实现一致 (data.items + data.total)
+      properties:
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/AccountResponse"
+            total:
+              type: integer
+              description: 总条数
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"

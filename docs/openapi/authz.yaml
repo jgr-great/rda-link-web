@@ -1,0 +1,1157 @@
+openapi: 3.0.3
+info:
+  title: RDAL AuthZ Admin API
+  description: |
+    权限管理后端 API，支持用户、Scope、角色、权限的 CRUD 操作，
+    以及 RBAC + OPA 组合鉴权。
+
+    所有 `/api/v1/admin/**` 接口需要 Bearer Token 认证。
+  version: 1.0.0
+  contact:
+    name: RDAL Team
+
+servers:
+  - url: /api/v1
+    description: API v1 (authz paths under /admin/authz)
+
+tags:
+  - name: Scopes
+    description: Scope（权限边界）管理
+  - name: Roles
+    description: 角色管理
+  - name: Permissions
+    description: 权限定义管理
+  - name: RolePermissions
+    description: 角色-权限绑定
+  - name: ScopeMembers
+    description: Scope 成员管理
+  - name: UserRoleBindings
+    description: 用户-角色绑定
+  - name: AuthZ
+    description: 鉴权检查
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ============================================================================
+  # Scopes
+  # ============================================================================
+  /admin/authz/scopes:
+    post:
+      tags: [Scopes]
+      summary: 创建 Scope
+      description: 创建 Scope 并自动维护 Closure Table
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateScopeRequest"
+      responses:
+        "201":
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScopeDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: 父 Scope 不存在
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+    get:
+      tags: [Scopes]
+      summary: 获取 Scope 列表
+      parameters:
+        - name: parent_id
+          in: query
+          description: 按父 Scope 过滤
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Scope 列表
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScopeListDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /admin/authz/scopes/{scope_id}:
+    parameters:
+      - name: scope_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Scope ID
+
+    get:
+      tags: [Scopes]
+      summary: 获取单个 Scope
+      responses:
+        "200":
+          description: Scope 详情
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScopeDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    patch:
+      tags: [Scopes]
+      summary: 更新 Scope
+      description: |
+        支持更新 name、inherit_mode、parent_id。
+        若 parent_id 变化，会自动更新 Closure Table。
+        parent_id 设为空字符串表示移动到根节点。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateScopeRequest"
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScopeDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+    delete:
+      tags: [Scopes]
+      summary: 删除 Scope
+      description: 若存在子 Scope，返回 conflict 错误
+      responses:
+        "204":
+          description: 删除成功
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: 存在子 Scope，无法删除
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ============================================================================
+  # Roles
+  # ============================================================================
+  /admin/authz/scopes/{scope_id}/roles:
+    parameters:
+      - name: scope_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Scope ID
+
+    post:
+      tags: [Roles]
+      summary: 在指定 Scope 下创建角色
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoleRequest"
+      responses:
+        "201":
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Scope 不存在
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+    get:
+      tags: [Roles]
+      summary: 获取 Scope 下的角色列表
+      responses:
+        "200":
+          description: 角色列表
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleListDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /admin/authz/roles/{role_id}:
+    parameters:
+      - name: role_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: 角色 ID
+
+    get:
+      tags: [Roles]
+      summary: 获取单个角色
+      responses:
+        "200":
+          description: 角色详情
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    patch:
+      tags: [Roles]
+      summary: 更新角色
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRoleRequest"
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    delete:
+      tags: [Roles]
+      summary: 删除角色
+      description: 级联删除 role_permissions 与 user_role_bindings
+      responses:
+        "204":
+          description: 删除成功
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ============================================================================
+  # Permissions
+  # ============================================================================
+  /admin/authz/permissions:
+    post:
+      tags: [Permissions]
+      summary: 创建权限定义
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePermissionRequest"
+      responses:
+        "201":
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+    get:
+      tags: [Permissions]
+      summary: 获取权限列表
+      responses:
+        "200":
+          description: 权限列表
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionListDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /admin/authz/permissions/{permission_key}:
+    parameters:
+      - name: permission_key
+        in: path
+        required: true
+        schema:
+          type: string
+        description: 权限 Key (格式 resource:action)
+        example: "document:read"
+
+    get:
+      tags: [Permissions]
+      summary: 获取单个权限
+      responses:
+        "200":
+          description: 权限详情
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    patch:
+      tags: [Permissions]
+      summary: 更新权限
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePermissionRequest"
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    delete:
+      tags: [Permissions]
+      summary: 删除权限
+      description: 删除前清理 role_permissions 与 blocks 关联
+      responses:
+        "204":
+          description: 删除成功
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ============================================================================
+  # Role-Permissions
+  # ============================================================================
+  /admin/authz/roles/{role_id}/permissions:
+    parameters:
+      - name: role_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: 角色 ID
+
+    get:
+      tags: [RolePermissions]
+      summary: 获取角色的权限列表
+      responses:
+        "200":
+          description: 权限 Key 列表
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionKeyListDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    put:
+      tags: [RolePermissions]
+      summary: 替换角色权限（全量更新）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplaceRolePermissionsRequest"
+      responses:
+        "204":
+          description: 替换成功
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    post:
+      tags: [RolePermissions]
+      summary: 为角色添加单个权限
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddRolePermissionRequest"
+      responses:
+        "204":
+          description: 添加成功
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /admin/authz/roles/{role_id}/permissions/{permission_key}:
+    parameters:
+      - name: role_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: 角色 ID
+      - name: permission_key
+        in: path
+        required: true
+        schema:
+          type: string
+        description: 权限 Key
+
+    delete:
+      tags: [RolePermissions]
+      summary: 从角色移除单个权限
+      responses:
+        "204":
+          description: 移除成功
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ============================================================================
+  # Scope Members
+  # ============================================================================
+  /admin/authz/scopes/{scope_id}/members:
+    parameters:
+      - name: scope_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Scope ID
+
+    get:
+      tags: [ScopeMembers]
+      summary: 获取 Scope 成员列表
+      responses:
+        "200":
+          description: 成员 User ID 列表
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserIdListDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+    post:
+      tags: [ScopeMembers]
+      summary: 添加 Scope 成员
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddScopeMemberRequest"
+      responses:
+        "204":
+          description: 添加成功
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /admin/authz/scopes/{scope_id}/members/{user_id}:
+    parameters:
+      - name: scope_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Scope ID
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: 用户 ID
+
+    delete:
+      tags: [ScopeMembers]
+      summary: 移除 Scope 成员
+      responses:
+        "204":
+          description: 移除成功
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ============================================================================
+  # User-Role-Bindings
+  # ============================================================================
+  /admin/authz/scopes/{scope_id}/users/{user_id}/roles:
+    parameters:
+      - name: scope_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Scope ID
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: 用户 ID
+
+    get:
+      tags: [UserRoleBindings]
+      summary: 获取用户在 Scope 下的角色列表
+      responses:
+        "200":
+          description: 角色 ID 列表
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleIdListDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+    post:
+      tags: [UserRoleBindings]
+      summary: 为用户绑定角色
+      description: |
+        若用户不是该 Scope 成员，会自动添加到 scope_members。
+        角色必须属于该 Scope。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddUserRoleRequest"
+      responses:
+        "204":
+          description: 绑定成功
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /admin/authz/scopes/{scope_id}/users/{user_id}/roles/{role_id}:
+    parameters:
+      - name: scope_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Scope ID
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: 用户 ID
+      - name: role_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: 角色 ID
+
+    delete:
+      tags: [UserRoleBindings]
+      summary: 移除用户角色绑定
+      responses:
+        "204":
+          description: 移除成功
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ============================================================================
+  # AuthZ
+  # ============================================================================
+  /admin/authz/authz/check:
+    post:
+      tags: [AuthZ]
+      summary: 鉴权检查
+      description: |
+        组合 RBAC 和 OPA 进行鉴权判断。
+
+        决策逻辑：`allowed = rbac_allow && compliance_allow`
+
+        若合规引擎(OPA)出错，采用 fail-close 策略（allowed=false）。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthzCheckRequest"
+            example:
+              user_id: "user-001"
+              scope_id: "org-acme"
+              permission_key: "document:read"
+              context:
+                request_id: "req-12345"
+                subject:
+                  user_id: "user-001"
+                  roles: ["editor"]
+                  labels:
+                    department: "engineering"
+                resource:
+                  type: "document"
+                  id: "doc-789"
+                  owner_id: "user-002"
+                  attrs:
+                    status: "published"
+                env:
+                  time: "2024-01-15T10:30:00Z"
+                  ip: "192.168.1.100"
+      responses:
+        "200":
+          description: 鉴权结果
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthzCheckDataResponse"
+              example:
+                data:
+                  allowed: true
+                  rbac_allow: true
+                  compliance_allow: true
+                  rbac_explain:
+                    - PermissionKey: "document:read"
+                      ViaScopeID: "org-acme"
+                      ViaRoleID: "role-editor"
+                      Source: "local"
+                  compliance_info:
+                    allow: true
+                    reasons: []
+                    rule_id: ""
+                    policy_version: "v1.2.0"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+components:
+  # ==========================================================================
+  # Security Schemes
+  # ==========================================================================
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Admin Token（环境变量 ADMIN_TOKEN 配置）
+
+  # ==========================================================================
+  # Reusable Responses
+  # ==========================================================================
+  responses:
+    BadRequest:
+      description: 请求参数错误
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: invalid_argument
+            code: invalid_argument
+            message: missing required field
+
+    Unauthorized:
+      description: 未认证或 Token 无效
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: unauthenticated
+            code: unauthenticated
+            message: invalid or missing token
+
+    Forbidden:
+      description: 无权限访问
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: forbidden
+            code: forbidden
+            message: access denied
+
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: not_found
+            code: not_found
+            message: resource not found
+
+    Conflict:
+      description: 资源冲突（如重复创建）
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: conflict
+            code: conflict
+            message: resource already exists
+
+    InternalError:
+      description: 服务器内部错误
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: internal
+            code: internal
+            message: internal server error
+
+  # ==========================================================================
+  # Schemas
+  # ==========================================================================
+  schemas:
+    # ------------------------------------------------------------------------
+    # Error (与 daemon.WriteError 输出一致)
+    # ------------------------------------------------------------------------
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: 错误码
+        code:
+          type: string
+          description: 错误码(同 error)
+        message:
+          type: string
+          description: 错误描述
+
+    # ------------------------------------------------------------------------
+    # Scope
+    # ------------------------------------------------------------------------
+    Scope:
+      type: object
+      description: 与 pkg/authz.Scope 一致，JSON 无 tag 时输出 PascalCase
+      properties:
+        ID:
+          type: string
+          example: "org-acme"
+        ParentID:
+          type: string
+          nullable: true
+          example: "org-root"
+        Name:
+          type: string
+          example: "ACME Corporation"
+        InheritMode:
+          $ref: "#/components/schemas/InheritMode"
+
+    InheritMode:
+      type: string
+      enum:
+        - none
+        - inherit_roles
+        - inherit_permissions
+        - override
+      description: |
+        继承模式：
+        - none: 不继承
+        - inherit_roles: 继承父 Scope 的角色
+        - inherit_permissions: 继承父 Scope 的权限
+        - override: 覆盖父 Scope 配置
+
+    CreateScopeRequest:
+      type: object
+      required: [name]
+      properties:
+        id:
+          type: string
+          description: 可选，不提供则服务端生成 UUID
+        parent_id:
+          type: string
+          description: 父 Scope ID，不提供则为根节点
+        name:
+          type: string
+        inherit_mode:
+          $ref: "#/components/schemas/InheritMode"
+
+    UpdateScopeRequest:
+      type: object
+      properties:
+        parent_id:
+          type: string
+          description: 设为空字符串表示移动到根节点
+        name:
+          type: string
+        inherit_mode:
+          $ref: "#/components/schemas/InheritMode"
+
+    ScopeDataResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/Scope"
+
+    ScopeListDataResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Scope"
+
+    # ------------------------------------------------------------------------
+    # Role
+    # ------------------------------------------------------------------------
+    Role:
+      type: object
+      description: 与 pkg/authz.Role 一致，无 created_at/updated_at
+      properties:
+        ID:
+          type: string
+          example: "role-editor"
+        ScopeID:
+          type: string
+          example: "org-acme"
+        Name:
+          type: string
+          example: "编辑者"
+
+    CreateRoleRequest:
+      type: object
+      required: [name]
+      properties:
+        id:
+          type: string
+          description: 可选，不提供则服务端生成 UUID
+        name:
+          type: string
+
+    UpdateRoleRequest:
+      type: object
+      properties:
+        name:
+          type: string
+
+    RoleDataResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/Role"
+
+    RoleListDataResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Role"
+
+    # ------------------------------------------------------------------------
+    # Permission
+    # ------------------------------------------------------------------------
+    Permission:
+      type: object
+      description: 与 pkg/authz.Permission 一致，无 created_at
+      properties:
+        Key:
+          type: string
+          description: 权限标识，格式 resource:action
+          example: "document:read"
+        Description:
+          type: string
+          example: "读取文档权限"
+
+    CreatePermissionRequest:
+      type: object
+      required: [key]
+      properties:
+        key:
+          type: string
+          description: 权限标识，格式 resource:action
+        description:
+          type: string
+
+    UpdatePermissionRequest:
+      type: object
+      properties:
+        description:
+          type: string
+
+    PermissionDataResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/Permission"
+
+    PermissionListDataResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Permission"
+
+    # ------------------------------------------------------------------------
+    # Role-Permission
+    # ------------------------------------------------------------------------
+    ReplaceRolePermissionsRequest:
+      type: object
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          items:
+            type: string
+          example: ["document:read", "document:write"]
+
+    AddRolePermissionRequest:
+      type: object
+      required: [key]
+      properties:
+        key:
+          type: string
+          example: "document:read"
+
+    PermissionKeyListDataResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: string
+          example: ["document:read", "document:write"]
+
+    # ------------------------------------------------------------------------
+    # Scope Members
+    # ------------------------------------------------------------------------
+    AddScopeMemberRequest:
+      type: object
+      required: [user_id]
+      properties:
+        user_id:
+          type: string
+
+    UserIdListDataResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: string
+          example: ["user-001", "user-002"]
+
+    # ------------------------------------------------------------------------
+    # User-Role-Bindings
+    # ------------------------------------------------------------------------
+    AddUserRoleRequest:
+      type: object
+      required: [role_id]
+      properties:
+        role_id:
+          type: string
+
+    RoleIdListDataResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: string
+          example: ["role-editor", "role-viewer"]
+
+    # ------------------------------------------------------------------------
+    # AuthZ
+    # ------------------------------------------------------------------------
+    AuthzCheckRequest:
+      type: object
+      required: [user_id, scope_id, permission_key]
+      properties:
+        user_id:
+          type: string
+          description: 被检查用户 ID
+        scope_id:
+          type: string
+          description: 权限边界 Scope ID
+        permission_key:
+          type: string
+          description: 权限 Key (resource:action)
+        context:
+          $ref: "#/components/schemas/OpaContext"
+
+    OpaContext:
+      type: object
+      description: OPA 策略引擎的上下文信息
+      properties:
+        request_id:
+          type: string
+        subject:
+          $ref: "#/components/schemas/OpaSubject"
+        resource:
+          $ref: "#/components/schemas/OpaResource"
+        env:
+          $ref: "#/components/schemas/OpaEnv"
+
+    OpaSubject:
+      type: object
+      properties:
+        user_id:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+
+    OpaResource:
+      type: object
+      properties:
+        type:
+          type: string
+        id:
+          type: string
+        owner_id:
+          type: string
+          nullable: true
+        attrs:
+          type: object
+          additionalProperties:
+            type: string
+
+    OpaEnv:
+      type: object
+      properties:
+        time:
+          type: string
+          description: ISO8601 时间戳
+        ip:
+          type: string
+          description: 客户端 IP
+
+    GrantTrace:
+      type: object
+      description: RBAC 授权链路追踪，与 pkg/authz.GrantTrace 一致(PascalCase)
+      properties:
+        PermissionKey:
+          type: string
+        ViaScopeID:
+          type: string
+          description: 权限来源的 Scope
+        ViaRoleID:
+          type: string
+          nullable: true
+          description: 通过角色授予时的角色 ID
+        Source:
+          type: string
+          enum: [local, inherited]
+          description: local 表示本地授予，inherited 表示继承
+
+    AuthzCheckResponse:
+      type: object
+      description: 与实现一致 (compliance_allow, compliance_info)
+      properties:
+        allowed:
+          type: boolean
+          description: 最终决策 (rbac_allow && compliance_allow)
+        rbac_allow:
+          type: boolean
+          description: RBAC 决策结果
+        compliance_allow:
+          type: boolean
+          description: 合规引擎(OPA)决策结果
+        rbac_explain:
+          type: array
+          items:
+            $ref: "#/components/schemas/GrantTrace"
+          description: RBAC 授权链路解释
+        compliance_info:
+          $ref: "#/components/schemas/ComplianceResult"
+          description: 合规引擎详情，OPA 未启用时为 null
+
+    ComplianceResult:
+      type: object
+      properties:
+        allow:
+          type: boolean
+        reasons:
+          type: array
+          items:
+            type: string
+        rule_id:
+          type: string
+        policy_version:
+          type: string
+
+    AuthzCheckDataResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/AuthzCheckResponse"

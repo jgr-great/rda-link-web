@@ -1,43 +1,61 @@
-// ============================================================================
-// Identity & Auth Types
-// ============================================================================
-
 export type IdentityLevel = 0 | 1 | 2 | 3
 
 export type UserRole = 'guest' | 'user' | 'expert' | 'institution' | 'admin'
 
-export interface User {
-  id: string
-  email: string
-  phone?: string
-  emailVerified: boolean
-  createdAt: string
-  updatedAt: string
-  identityLevel: IdentityLevel
-  wallets: WalletBinding[]
-  did?: string
-  kycStatus?: KYCStatus
-  kycLevel?: KYCLevel
-}
-
-export interface WalletBinding {
-  address: string
-  chainId: number
-  walletType: 'metamask' | 'walletconnect' | 'coinbase' | 'okx'
-  isPrimary: boolean
-  boundAt: string
-}
-
 export type KYCStatus = 'NONE' | 'PENDING' | 'VERIFIED' | 'REJECTED'
 export type KYCLevel = 'BASIC' | 'STANDARD' | 'ACCREDITED'
 
-// ============================================================================
-// DID Types
-// ============================================================================
+export interface IdentitySummary {
+  id: string
+  type: 'OPERATOR' | 'USER'
+  subject: string
+  display_name: string
+  did: string | null
+}
+
+export interface IdentityResponse {
+  id: string
+  account_id: string
+  type: 'OPERATOR' | 'USER'
+  is_default: boolean
+  display_name: string
+  email: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface AccountResponse {
+  id: string
+  subject: string
+  status: string
+  did: string | null
+  has_did: boolean
+  created_at: string
+  updated_at: string
+  last_login_at: string | null
+}
+
+export interface SessionItem {
+  id: string
+  identity_id: string
+  provider: string
+  user_agent: string
+  ip_address: string
+  created_at: string
+  last_active_at: string
+  refresh_until: string
+}
 
 export type DIDNamespace = 'main' | 'node' | 'user'
 export type DIDStatus = 'active' | 'deactivated'
-export type NATPRole = 'MAIN' | 'ISSUER' | 'AUDITOR' | 'CUSTODIAN' | 'CREATOR' | 'INVESTOR' | 'EXPERT'
+export type NATPRole = 'MAIN' | 'ISSUER' | 'AUDITOR' | 'CUSTODIAN' | 'CREATOR' | 'INVESTOR'
+
+export type DIDCapability =
+  | 'TICKET_ISSUE'
+  | 'TICKET_VERIFY'
+  | 'AUDIT_ATTEST'
+  | 'ASSET_HOST'
+  | 'PAYMENT_RECEIVE'
 
 export interface DIDDocument {
   '@context': string[]
@@ -71,35 +89,10 @@ export interface NATPExtension {
   role: NATPRole
   registeredAt: string
   kybStatus?: 'PENDING' | 'VERIFIED' | 'SUSPENDED' | 'REVOKED'
-  kycStatus?: KYCStatus
-  kycLevel?: KYCLevel
   jurisdictions?: string[]
-  walletAddress?: string
+  accounts?: string[]
   capabilities?: DIDCapability[]
   parentNode?: string
-}
-
-export type DIDCapability = 
-  | 'TICKET_REQUEST'
-  | 'ASSET_VIEW'
-  | 'ASSET_INVEST'
-  | 'ASSET_INVEST_ACCREDITED'
-  | 'AUDIT_ATTEST'
-  | 'ASSET_ISSUE'
-  | 'ASSET_HOST'
-  | 'TICKET_ISSUE'
-  | 'TICKET_VERIFY'
-
-export interface DIDListItem {
-  did: string
-  namespace: DIDNamespace
-  identifier: string
-  role: NATPRole
-  status: DIDStatus
-  kybStatus?: string
-  capabilities: DIDCapability[]
-  createdAt: string
-  updatedAt: string
 }
 
 export interface DIDResolutionResult {
@@ -122,22 +115,26 @@ export interface DIDResolutionResult {
   }
 }
 
-// ============================================================================
-// API Types
-// ============================================================================
+export interface DIDListItem {
+  did: string
+  namespace: DIDNamespace
+  identifier: string
+  role: NATPRole
+  status: DIDStatus | string
+  kybStatus?: string
+  capabilities: DIDCapability[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface LookupByAddressResponse {
+  documents: DIDDocument[]
+  total: number
+  account: string
+}
 
 export interface ApiError {
   code: string
   message: string
   details?: Record<string, unknown>
-}
-
-export interface PaginatedResponse<T> {
-  data: T[]
-  pagination: {
-    total: number
-    limit: number
-    offset: number
-    hasMore: boolean
-  }
 }

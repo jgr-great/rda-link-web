@@ -1,27 +1,19 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ConnectButton } from '@rainbow-me/rainbowkit'
-import { useConnection } from 'wagmi'
 import { useAuthStore } from '@/stores/auth'
+import { useWalletSync } from '@/hooks/useWalletSync'
 
 export function ConnectWalletPage() {
   const navigate = useNavigate()
-  const { isLoggedIn, hasDID, connectWallet } = useAuthStore()
-  const { address, isConnected, chainId } = useConnection()
+  const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
+  const { isConnected } = useWalletSync()
 
-  // Sync wallet connection to auth store
   useEffect(() => {
-    if (isConnected && address && chainId) {
-      connectWallet(address, chainId)
-      
-      // Navigate to next step
-      if (hasDID) {
-        navigate('/')
-      } else {
-        navigate('/did/create')
-      }
+    if (isConnected) {
+      navigate('/did/create')
     }
-  }, [isConnected, address, chainId, hasDID, navigate, connectWallet])
+  }, [isConnected, navigate])
 
   if (!isLoggedIn) {
     return (
@@ -51,7 +43,6 @@ export function ConnectWalletPage() {
           </p>
         </div>
 
-        {/* RainbowKit Connect Button */}
         <div className="flex justify-center mb-6">
           <ConnectButton.Custom>
             {({

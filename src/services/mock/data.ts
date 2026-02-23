@@ -1,35 +1,4 @@
-import type { User, DIDListItem, DIDDocument } from '@/types'
-
-// ============================================================================
-// Mock Users
-// ============================================================================
-
-export const mockUsers: Record<string, User> = {
-  'user-1': {
-    id: 'user-1',
-    email: 'alice@example.com',
-    emailVerified: true,
-    createdAt: '2025-01-01T00:00:00Z',
-    updatedAt: '2025-01-15T00:00:00Z',
-    identityLevel: 2,
-    wallets: [
-      {
-        address: '0x1234567890abcdef1234567890abcdef12345678',
-        chainId: 1,
-        walletType: 'metamask',
-        isPrimary: true,
-        boundAt: '2025-01-10T00:00:00Z',
-      },
-    ],
-    did: 'did:natp:user:alice',
-    kycStatus: 'VERIFIED',
-    kycLevel: 'STANDARD',
-  },
-}
-
-// ============================================================================
-// Mock DIDs
-// ============================================================================
+import type { DIDListItem, DIDDocument } from '@/types'
 
 export const mockDIDList: DIDListItem[] = [
   {
@@ -49,7 +18,7 @@ export const mockDIDList: DIDListItem[] = [
     role: 'ISSUER',
     status: 'active',
     kybStatus: 'VERIFIED',
-    capabilities: ['TICKET_VERIFY', 'ASSET_HOST', 'ASSET_ISSUE'],
+    capabilities: ['TICKET_VERIFY', 'ASSET_HOST'],
     createdAt: '2025-01-10T00:00:00Z',
     updatedAt: '2025-01-15T00:00:00Z',
   },
@@ -70,7 +39,7 @@ export const mockDIDList: DIDListItem[] = [
     identifier: 'alice',
     role: 'INVESTOR',
     status: 'active',
-    capabilities: ['TICKET_REQUEST', 'ASSET_VIEW', 'ASSET_INVEST'],
+    capabilities: [],
     createdAt: '2025-01-15T00:00:00Z',
     updatedAt: '2025-01-20T00:00:00Z',
   },
@@ -80,19 +49,9 @@ export const mockDIDList: DIDListItem[] = [
     identifier: 'bob',
     role: 'INVESTOR',
     status: 'active',
-    capabilities: ['TICKET_REQUEST', 'ASSET_VIEW'],
+    capabilities: [],
     createdAt: '2025-01-18T00:00:00Z',
     updatedAt: '2025-01-18T00:00:00Z',
-  },
-  {
-    did: 'did:natp:user:expert-zhang',
-    namespace: 'user',
-    identifier: 'expert-zhang',
-    role: 'EXPERT',
-    status: 'active',
-    capabilities: ['TICKET_REQUEST', 'ASSET_VIEW', 'AUDIT_ATTEST'],
-    createdAt: '2025-01-20T00:00:00Z',
-    updatedAt: '2025-01-22T00:00:00Z',
   },
 ]
 
@@ -119,10 +78,8 @@ export const mockDIDDocuments: Record<string, DIDDocument> = {
     natp: {
       role: 'INVESTOR',
       registeredAt: '2025-01-15T00:00:00Z',
-      kycStatus: 'VERIFIED',
-      kycLevel: 'STANDARD',
-      walletAddress: '0x1234567890abcdef1234567890abcdef12345678',
-      capabilities: ['TICKET_REQUEST', 'ASSET_VIEW', 'ASSET_INVEST'],
+      accounts: ['eip155:1:0x1234567890abcdef1234567890abcdef12345678'],
+      capabilities: [],
     },
   },
   'did:natp:node:law-firm-shanghai': {
@@ -175,59 +132,13 @@ export const mockDIDDocuments: Record<string, DIDDocument> = {
       registeredAt: '2025-01-10T00:00:00Z',
       kybStatus: 'VERIFIED',
       jurisdictions: ['CN', 'HK'],
-      walletAddress: '0xabcdef1234567890abcdef1234567890abcdef12',
-      capabilities: ['TICKET_VERIFY', 'ASSET_HOST', 'ASSET_ISSUE'],
+      accounts: ['eip155:1:0xabcdef1234567890abcdef1234567890abcdef12'],
+      capabilities: ['TICKET_VERIFY', 'ASSET_HOST'],
     },
   },
 }
 
-// ============================================================================
-// Capability Definitions
-// ============================================================================
-
 export const capabilityInfo = {
-  TICKET_REQUEST: {
-    name: '申请访问',
-    description: '申请访问资产的 Ticket',
-    requirement: '创建 DID 即可获得',
-    icon: '🎫',
-  },
-  ASSET_VIEW: {
-    name: '查看资产',
-    description: '查看已授权的资产详情',
-    requirement: '创建 DID 即可获得',
-    icon: '👁️',
-  },
-  ASSET_INVEST: {
-    name: '投资资产',
-    description: '投资普通 RWA 资产',
-    requirement: '完成 KYC Standard 认证',
-    icon: '💰',
-  },
-  ASSET_INVEST_ACCREDITED: {
-    name: '高净值投资',
-    description: '投资高净值 RWA 资产',
-    requirement: '完成 KYC Accredited 认证',
-    icon: '💎',
-  },
-  AUDIT_ATTEST: {
-    name: '签发证明',
-    description: '作为专家签发审计证明',
-    requirement: '完成专家资质认证',
-    icon: '✍️',
-  },
-  ASSET_ISSUE: {
-    name: '发行资产',
-    description: '发行新的 RWA 资产',
-    requirement: '完成机构 KYB 认证',
-    icon: '📄',
-  },
-  ASSET_HOST: {
-    name: '托管资产',
-    description: '托管资产文件',
-    requirement: '注册为机构节点',
-    icon: '🏠',
-  },
   TICKET_ISSUE: {
     name: '签发 Ticket',
     description: '签发访问授权 Ticket',
@@ -239,5 +150,23 @@ export const capabilityInfo = {
     description: '验证访问授权 Ticket',
     requirement: '注册为节点',
     icon: '✅',
+  },
+  AUDIT_ATTEST: {
+    name: '签发证明',
+    description: '作为审计师签发审计证明',
+    requirement: '完成专家资质认证',
+    icon: '✍️',
+  },
+  ASSET_HOST: {
+    name: '托管资产',
+    description: '托管资产文件',
+    requirement: '注册为机构节点',
+    icon: '🏠',
+  },
+  PAYMENT_RECEIVE: {
+    name: '接收支付',
+    description: '接收资产相关支付',
+    requirement: '完成 KYB 认证',
+    icon: '💰',
   },
 }

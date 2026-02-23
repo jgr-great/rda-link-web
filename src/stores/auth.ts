@@ -1,14 +1,15 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { User, IdentityLevel, UserRole, DIDDocument, DIDCapability } from '@/types'
+import type { IdentitySummary, IdentityLevel, UserRole, DIDDocument, DIDCapability } from '@/types'
+import type { LoginResponse } from '@/api/types'
 
 interface AuthState {
-  // Web2 Auth
   isLoggedIn: boolean
-  user: User | null
+  identity: IdentitySummary | null
   accessToken: string | null
+  refreshToken: string | null
 
-  // Wallet
+  // Wallet (managed by wagmi, synced here)
   isWalletConnected: boolean
   walletAddress: string | null
   chainId: number | null
@@ -19,14 +20,11 @@ interface AuthState {
   didDocument: DIDDocument | null
   capabilities: DIDCapability[]
 
-  // Computed
   identityLevel: IdentityLevel
-
-  // Dev: Role Switcher
   currentRole: UserRole
 
   // Actions
-  login: (user: User, token: string) => void
+  login: (response: LoginResponse) => void
   logout: () => void
   connectWallet: (address: string, chainId: number) => void
   disconnectWallet: () => void
@@ -34,7 +32,6 @@ interface AuthState {
   setDID: (did: string, document: DIDDocument) => void
   clearDID: () => void
   updateCapabilities: (capabilities: DIDCapability[]) => void
-  updateUser: (updates: Partial<User>) => void
   setRole: (role: UserRole) => void
   recalculateIdentityLevel: () => void
 }
@@ -42,10 +39,10 @@ interface AuthState {
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
-      // Initial state
       isLoggedIn: false,
-      user: null,
+      identity: null,
       accessToken: null,
+      refreshToken: null,
       isWalletConnected: false,
       walletAddress: null,
       chainId: null,
@@ -56,24 +53,25 @@ export const useAuthStore = create<AuthState>()(
       identityLevel: 0,
       currentRole: 'guest',
 
-      // Actions
-      login: (user, token) => {
+      login: (response) => {
+        const hasDID = !!response.identity.did
         set({
           isLoggedIn: true,
-          user,
-          accessToken: token,
+          identity: response.identity,
+          accessToken: response.access_token,
+          refreshToken: response.refresh_token,
+          hasDID,
+          did: response.identity.did,
         })
-        // 重新计算 level
         get().recalculateIdentityLevel()
       },
 
       logout: () => {
         set({
           isLoggedIn: false,
-          user: null,
+          identity: null,
           accessToken: null,
-          // 保留钱包连接状态，让 wagmi 管理
-          // 但清除 DID 相关状态
+          refreshToken: null,
           hasDID: false,
           did: null,
           didDocument: null,
@@ -97,60 +95,41 @@ export const useAuthStore = create<AuthState>()(
           isWalletConnected: false,
           walletAddress: null,
           chainId: null,
-          // 钱包断开时也清除 DID
-          hasDID: false,
-          did: null,
-          didDocument: null,
-          capabilities: [],
         })
         get().recalculateIdentityLevel()
       },
 
-      // 同步 wagmi 钱包状态
       syncWalletState: (isConnected, address, chainId) => {
         const state = get()
-        
+
         if (isConnected && address) {
-          // 钱包已连接
           if (state.walletAddress !== address) {
-            // 地址变化，可能是切换了账户
             set({
               isWalletConnected: true,
               walletAddress: address,
               chainId: chainId || null,
-              // 地址变化时清除旧 DID
-              hasDID: false,
-              did: null,
-              didDocument: null,
-              capabilities: [],
             })
           } else {
-            // 只是 chainId 变化
             set({
               isWalletConnected: true,
               chainId: chainId || null,
             })
           }
         } else {
-          // 钱包断开
           if (state.isWalletConnected) {
             set({
               isWalletConnected: false,
               walletAddress: null,
               chainId: null,
-              hasDID: false,
-              did: null,
-              didDocument: null,
-              capabilities: [],
             })
           }
         }
-        
+
         get().recalculateIdentityLevel()
       },
 
       setDID: (did, document) => {
-        const capabilities = (document.natp?.capabilities as DIDCapability[]) || ['TICKET_REQUEST', 'ASSET_VIEW']
+        const capabilities = (document.natp?.capabilities as DIDCapability[]) || []
         set({
           hasDID: true,
           did,
@@ -172,9 +151,8 @@ export const useAuthStore = create<AuthState>()(
 
       updateCapabilities: (capabilities) => {
         const doc = get().didDocument
-        set({ 
+        set({
           capabilities,
-          // 同时更新 DID Document
           didDocument: doc ? {
             ...doc,
             natp: doc.natp ? { ...doc.natp, capabilities } : undefined,
@@ -183,21 +161,13 @@ export const useAuthStore = create<AuthState>()(
         get().recalculateIdentityLevel()
       },
 
-      updateUser: (updates) => {
-        const user = get().user
-        if (user) {
-          set({ user: { ...user, ...updates } })
-          get().recalculateIdentityLevel()
-        }
-      },
-
       setRole: (role) => {
         set({ currentRole: role })
       },
 
       recalculateIdentityLevel: () => {
-        const { isLoggedIn, isWalletConnected, hasDID, user, capabilities } = get()
-        const level = calculateIdentityLevel(isLoggedIn, isWalletConnected, hasDID, user, capabilities)
+        const { isLoggedIn, isWalletConnected, hasDID, capabilities } = get()
+        const level = calculateIdentityLevel(isLoggedIn, isWalletConnected, hasDID, capabilities)
         set({ identityLevel: level })
       },
     }),
@@ -205,10 +175,9 @@ export const useAuthStore = create<AuthState>()(
       name: 'rda-link-auth',
       partialize: (state) => ({
         isLoggedIn: state.isLoggedIn,
-        user: state.user,
+        identity: state.identity,
         accessToken: state.accessToken,
-        // 不持久化钱包状态，由 wagmi 管理
-        // walletAddress: state.walletAddress,
+        refreshToken: state.refreshToken,
         did: state.did,
         didDocument: state.didDocument,
         capabilities: state.capabilities,
@@ -219,45 +188,24 @@ export const useAuthStore = create<AuthState>()(
   )
 )
 
-// 计算身份等级
 function calculateIdentityLevel(
   isLoggedIn: boolean,
   isWalletConnected: boolean,
   hasDID: boolean,
-  user: User | null,
   capabilities: DIDCapability[]
 ): IdentityLevel {
-  // 未登录
-  if (!isLoggedIn) {
-    return 0
-  }
-  
-  // Level 0: 已登录但未连接钱包
-  if (!isWalletConnected) {
-    return 0
-  }
-  
-  // Level 1: 已连接钱包但未创建 DID
-  if (!hasDID) {
-    return 1
-  }
-  
-  // Level 2: 已创建 DID
-  // Level 3: 已完成 KYC 或有高级能力
+  if (!isLoggedIn) return 0
+  if (!isWalletConnected) return 0
+  if (!hasDID) return 1
+
   const hasAdvancedCapability = capabilities.some((cap) =>
-    ['ASSET_INVEST', 'ASSET_INVEST_ACCREDITED', 'AUDIT_ATTEST', 'ASSET_ISSUE'].includes(cap)
+    ['AUDIT_ATTEST', 'ASSET_HOST', 'TICKET_ISSUE'].includes(cap)
   )
-  
-  if (user?.kycStatus === 'VERIFIED' || hasAdvancedCapability) {
-    return 3
-  }
-  
+
+  if (hasAdvancedCapability) return 3
+
   return 2
 }
-
-// ============================================================================
-// Selector Hooks
-// ============================================================================
 
 export const useIsAuthenticated = () => useAuthStore((s) => s.isLoggedIn)
 export const useIdentityLevel = () => useAuthStore((s) => s.identityLevel)
@@ -266,12 +214,10 @@ export const useCurrentDID = () => useAuthStore((s) => s.did)
 export const useCapabilities = () => useAuthStore((s) => s.capabilities)
 export const useDIDDocument = () => useAuthStore((s) => s.didDocument)
 
-// 检查是否有特定能力
 export const useHasCapability = (capability: DIDCapability) => {
   return useAuthStore((s) => s.capabilities.includes(capability))
 }
 
-// 检查是否是 DID 的控制者
 export const useIsController = (did: string | undefined) => {
   return useAuthStore((s) => {
     if (!did || !s.did) return false
@@ -279,14 +225,13 @@ export const useIsController = (did: string | undefined) => {
   })
 }
 
-// 获取完整认证状态
 export const useAuthState = () => {
   return useAuthStore((s) => ({
     isLoggedIn: s.isLoggedIn,
     isWalletConnected: s.isWalletConnected,
     hasDID: s.hasDID,
     identityLevel: s.identityLevel,
-    user: s.user,
+    identity: s.identity,
     walletAddress: s.walletAddress,
     did: s.did,
     capabilities: s.capabilities,
