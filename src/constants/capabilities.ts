@@ -9,30 +9,19 @@ import type { DIDCapability, KYCLevel } from '@/types'
 // ============================================================================
 
 /**
- * 创建 DID 时的初始能力
+ * 创建 DID 时的初始能力（普通用户无高级能力）
  */
-export const INITIAL_CAPABILITIES: DIDCapability[] = [
-  'TICKET_REQUEST',
-  'ASSET_VIEW',
-]
+export const INITIAL_CAPABILITIES: DIDCapability[] = []
 
 /**
- * 可通过升级解锁的能力
+ * 可通过 KYC/KYB 认证解锁的能力
  */
 export const UPGRADEABLE_CAPABILITIES: DIDCapability[] = [
-  'ASSET_INVEST',
-  'ASSET_INVEST_ACCREDITED',
-  'AUDIT_ATTEST',
-]
-
-/**
- * 机构专属能力（需要 KYB）
- */
-export const INSTITUTIONAL_CAPABILITIES: DIDCapability[] = [
-  'ASSET_ISSUE',
-  'ASSET_HOST',
   'TICKET_ISSUE',
   'TICKET_VERIFY',
+  'AUDIT_ATTEST',
+  'ASSET_HOST',
+  'PAYMENT_RECEIVE',
 ]
 
 // ============================================================================
@@ -50,20 +39,20 @@ export const KYC_LEVELS: KYCLevelConfig[] = [
   {
     value: 'BASIC',
     label: 'Basic',
-    description: '手机号验证，小额投资',
-    capabilities: ['ASSET_INVEST'],
+    description: '手机号验证，基础认证',
+    capabilities: [],
   },
   {
     value: 'STANDARD',
     label: 'Standard',
-    description: '身份证 + 人脸识别，普通 RWA 投资',
-    capabilities: ['ASSET_INVEST'],
+    description: '身份证 + 人脸识别，标准认证',
+    capabilities: ['TICKET_VERIFY'],
   },
   {
     value: 'ACCREDITED',
     label: 'Accredited',
-    description: '收入/资产证明，高净值 RWA 投资',
-    capabilities: ['ASSET_INVEST', 'ASSET_INVEST_ACCREDITED'],
+    description: '收入/资产证明，高级认证',
+    capabilities: ['TICKET_VERIFY', 'PAYMENT_RECEIVE'],
   },
 ]
 

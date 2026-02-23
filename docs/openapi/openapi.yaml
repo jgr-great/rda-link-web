@@ -90,6 +90,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 签名与公钥不匹配或未授权
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: DID 已存在
           content:
@@ -193,6 +199,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 非 DID 控制器，无权限更新
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: DID 未找到
           content:
@@ -287,6 +299,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 非 DID 控制器，无权限停用
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: DID 未找到
           content:
@@ -330,28 +348,42 @@ components:
 
     CreateDIDRequest:
       type: object
+      description: |
+        注册新 DID 的请求体。签名需对 EIP-712 结构化数据哈希进行，包含 namespace、publicKeyJwk、services、signedAt。
+        客户端使用 eth_signTypedData_v4 对 CreateDID 消息签名。
       required: [namespace, publicKeyJwk, signature, signedAt]
       properties:
         namespace:
           type: string
           enum: [main, node, user]
+          description: |
+            命名空间。main=主节点(Trust Anchor)，node=轻节点(机构/创建者)，user=终端用户。
         publicKeyJwk:
           type: object
           additionalProperties: true
-          description: JWK 格式公钥
+          description: |
+            JWK 格式公钥 (RFC 7517)。secp256k1 示例：`{"kty":"EC","crv":"secp256k1","x":"...","y":"..."}`。
+            签名需由对应私钥生成，用于证明请求者控制该公钥。
         services:
           type: array
           items:
             $ref: "#/components/schemas/ServiceEndpoint"
+          description: 可选服务端点列表，如 NatpSidecar、NatpConsole、NatpAuditApi
         natp:
           $ref: "#/components/schemas/NATPExtension"
+          description: 可选 NATP 协议扩展（角色、KYB 状态、能力等）。不传则按 namespace 使用默认值
         alias:
           type: string
+          description: 可选人类可读别名，仅对 node 命名空间生效，用于替代自动生成的 identifier
         signature:
           type: string
+          description: |
+            EIP-712 签名的十六进制字符串（0x 前缀可选）。
+            对 CreateDID 消息哈希签名，证明请求者控制 publicKeyJwk 对应的私钥。
         signedAt:
           type: integer
           format: int64
+          description: 签名时间戳（Unix 秒），用于防重放，需在服务端配置的 signature_max_age 内有效
 
     CreateDIDResponse:
       type: object
@@ -420,11 +452,13 @@ components:
 
     DIDDocument:
       type: object
+      description: W3C DID Core 1.0 文档结构
       properties:
         "@context":
           type: array
           items:
             type: string
+          description: JSON-LD 上下文
         id:
           type: string
           description: DID 标识符
@@ -432,6 +466,7 @@ components:
           type: array
           items:
             type: string
+          description: 控制器 DID 列表
         verificationMethod:
           type: array
           items:
@@ -440,6 +475,17 @@ components:
           type: array
           items:
             type: string
+          description: 认证方法引用
+        assertionMethod:
+          type: array
+          items:
+            type: string
+          description: 断言方法引用
+        keyAgreement:
+          type: array
+          items:
+            type: string
+          description: 密钥协商方法引用
         service:
           type: array
           items:
@@ -471,11 +517,24 @@ components:
       properties:
         id:
           type: string
+          description: 服务端点 ID (DID#fragment)
         type:
           type: string
+          description: 服务类型 (如 NatpSidecar, NatpConsole, NatpAuditApi)
         serviceEndpoint:
-          description: 可为字符串或对象（如 DualEndpoint）
+          description: 端点地址，可为字符串或 DualEndpoint 对象
+          oneOf:
+            - type: string
+            - $ref: "#/components/schemas/DualEndpoint"
         description:
+          type: string
+    DualEndpoint:
+      type: object
+      description: 内外网双端点
+      properties:
+        internal:
+          type: string
+        external:
           type: string
 
     LookupByAddressResponse:

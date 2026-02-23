@@ -4,10 +4,10 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useConnection, useSignMessage } from 'wagmi'
+import { useConnection, useSignTypedData } from 'wagmi'
 import { useAuthStore } from '@/stores/auth'
 import { didApi, identityApi } from '@/api'
-import { buildSigningMessage, previewDIDIdentifier, recoverPublicKeyJwk } from '@/lib/signing'
+import { previewDIDIdentifier, buildCreateDIDTypedData, recoverPublicKeyFromTypedData } from '@/lib/signing'
 import { parseSigningError } from '@/lib/errors'
 import { PrerequisiteGuard, AlreadyHasDID } from '@/components/did'
 import {
@@ -59,8 +59,8 @@ export function DIDCreatePage() {
 
 function DIDCreateContent() {
   const { hasDID, did, setDID } = useAuthStore()
-  const { address } = useConnection()
-  const signMessage = useSignMessage()
+  const { address, chainId } = useConnection()
+  const { signTypedDataAsync } = useSignTypedData()
 
   const [state, setState] = useState<CreationState>({
     step: 'intro',
@@ -96,17 +96,17 @@ function DIDCreateContent() {
     setState((s) => ({ ...s, step: 'signing', loading: true, error: '' }))
 
     try {
-      const { message, timestamp } = buildSigningMessage({
-        action: 'DID_CREATE',
-        walletAddress: address,
-        extra: {
-          'Preview DID': didPreview!,
-          'Initial Role': 'INVESTOR',
-        },
+      const timestamp = Math.floor(Date.now() / 1000)
+
+      const typedData = buildCreateDIDTypedData({
+        chainId: chainId ?? 1,
+        namespace: 'user',
+        services: [],
+        signedAt: timestamp,
       })
 
-      const signature = await signMessage.mutateAsync({ message })
-      const publicKeyJwk = await recoverPublicKeyJwk(message, signature as `0x${string}`)
+      const signature = await signTypedDataAsync(typedData)
+      const publicKeyJwk = await recoverPublicKeyFromTypedData(typedData, signature as `0x${string}`)
 
       const result = await didApi.register({
         namespace: 'user',

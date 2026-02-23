@@ -137,18 +137,130 @@ export function createSignedRequest(
 // 钱包派生公钥
 // ============================================================================
 
-/**
- * 从签名消息和签名中恢复 secp256k1 公钥，返回 JWK 格式
- */
-export async function recoverPublicKeyJwk(message: string, signature: `0x${string}`): Promise<JsonWebKey> {
-  const { hashMessage } = await import('viem')
-  const { recoverPublicKey } = await import('viem')
+// ============================================================================
+// EIP-712 Typed Data (DID Operations)
+// ============================================================================
 
-  const hash = hashMessage(message)
+const EIP712_DOMAIN = {
+  name: 'RDA Link DID',
+  version: '1',
+} as const
+
+const CREATE_DID_TYPES = {
+  CreateDID: [
+    { name: 'namespace', type: 'string' },
+    { name: 'services', type: 'string' },
+    { name: 'signedAt', type: 'uint256' },
+  ],
+} as const
+
+const UPDATE_DID_TYPES = {
+  UpdateDID: [
+    { name: 'did', type: 'string' },
+    { name: 'operations', type: 'string' },
+    { name: 'signedAt', type: 'uint256' },
+  ],
+} as const
+
+const DEACTIVATE_DID_TYPES = {
+  DeactivateDID: [
+    { name: 'did', type: 'string' },
+    { name: 'reason', type: 'string' },
+    { name: 'signedAt', type: 'uint256' },
+  ],
+} as const
+
+/**
+ * Go 的 json.Marshal 对 map 按字母序排列 key，
+ * 前端必须保持一致以生成相同的 EIP-712 hash。
+ */
+export function canonicalJSON(obj: unknown): string {
+  if (obj === null || obj === undefined) return 'null'
+  if (typeof obj === 'string') return JSON.stringify(obj)
+  if (typeof obj === 'number' || typeof obj === 'boolean') return String(obj)
+  if (Array.isArray(obj)) return '[' + obj.map(canonicalJSON).join(',') + ']'
+  if (typeof obj === 'object') {
+    const sorted = Object.keys(obj as Record<string, unknown>).sort()
+    return '{' + sorted.map(k =>
+      JSON.stringify(k) + ':' + canonicalJSON((obj as Record<string, unknown>)[k])
+    ).join(',') + '}'
+  }
+  return String(obj)
+}
+
+export function buildCreateDIDTypedData(params: {
+  chainId: number
+  namespace: string
+  services?: unknown[]
+  signedAt: number
+}) {
+  return {
+    domain: { ...EIP712_DOMAIN, chainId: params.chainId },
+    types: CREATE_DID_TYPES,
+    primaryType: 'CreateDID' as const,
+    message: {
+      namespace: params.namespace,
+      services: params.services?.length ? canonicalJSON(params.services) : '[]',
+      signedAt: BigInt(params.signedAt),
+    },
+  }
+}
+
+export function buildUpdateDIDTypedData(params: {
+  chainId: number
+  did: string
+  operations: unknown
+  signedAt: number
+}) {
+  return {
+    domain: { ...EIP712_DOMAIN, chainId: params.chainId },
+    types: UPDATE_DID_TYPES,
+    primaryType: 'UpdateDID' as const,
+    message: {
+      did: params.did,
+      operations: canonicalJSON(params.operations),
+      signedAt: BigInt(params.signedAt),
+    },
+  }
+}
+
+export function buildDeactivateDIDTypedData(params: {
+  chainId: number
+  did: string
+  reason: string
+  signedAt: number
+}) {
+  return {
+    domain: { ...EIP712_DOMAIN, chainId: params.chainId },
+    types: DEACTIVATE_DID_TYPES,
+    primaryType: 'DeactivateDID' as const,
+    message: {
+      did: params.did,
+      reason: params.reason,
+      signedAt: BigInt(params.signedAt),
+    },
+  }
+}
+
+/**
+ * 从 EIP-712 签名中恢复钱包的 secp256k1 公钥，返回完整 JWK（含 x、y）。
+ * 在 signTypedData 之后调用，传入相同的 typed data 参数和签名。
+ */
+export async function recoverPublicKeyFromTypedData(
+  typedData: {
+    domain: Record<string, unknown>
+    types: Record<string, readonly { readonly name: string; readonly type: string }[]>
+    primaryType: string
+    message: Record<string, unknown>
+  },
+  signature: `0x${string}`,
+): Promise<JsonWebKey> {
+  const { hashTypedData, recoverPublicKey } = await import('viem')
+
+  const hash = hashTypedData(typedData as Parameters<typeof hashTypedData>[0])
   const uncompressedKey = await recoverPublicKey({ hash, signature })
 
-  // uncompressedKey 格式: 0x04 + x(32 bytes) + y(32 bytes) = 65 bytes hex
-  const keyHex = uncompressedKey.slice(4) // 去掉 0x04 前缀
+  const keyHex = uncompressedKey.slice(4)
   const xHex = keyHex.slice(0, 64)
   const yHex = keyHex.slice(64)
 
