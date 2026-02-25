@@ -10,6 +10,24 @@ import {
   TableSkeleton,
 } from "@/components/ui";
 import type { DIDListItem, DIDNamespace, DIDStatus } from "@/types";
+import type { DIDDocument } from "@/types";
+
+function documentToListItem(doc: DIDDocument): DIDListItem {
+  const parts = doc.id.split(":");
+  const namespace = (parts[2] as DIDNamespace) ?? "user";
+  const identifier = parts.slice(3).join(":") || doc.id;
+  return {
+    did: doc.id,
+    namespace,
+    identifier,
+    role: doc.natp?.role ?? "INVESTOR",
+    status: (doc.natp?.kybStatus === "VERIFIED" ? "active" : "active") as DIDStatus,
+    kybStatus: doc.natp?.kybStatus,
+    capabilities: doc.natp?.capabilities ?? [],
+    createdAt: doc.natp?.registeredAt ?? new Date().toISOString(),
+    updatedAt: doc.natp?.registeredAt ?? new Date().toISOString(),
+  };
+}
 
 export function DIDListPage() {
   const [search, setSearch] = useState("");
@@ -33,15 +51,17 @@ export function DIDListPage() {
     try {
       const result = await didApi.list({
         namespace: namespaceFilter !== "all" ? namespaceFilter : undefined,
-        status: statusFilter !== "all" ? statusFilter : undefined,
-        role: roleFilter !== "all" ? roleFilter : undefined,
-        search: search || undefined,
+        status:
+          statusFilter !== "all"
+            ? (statusFilter === "active" ? "confirmed" : undefined)
+            : undefined,
         limit: pageSize,
         offset: (page - 1) * pageSize,
       });
 
-      setList(result.data);
-      setTotal(result.pagination.total);
+      const items = (result.documents ?? []).map(documentToListItem);
+      setList(items);
+      setTotal(result.total ?? 0);
     } catch (err: any) {
       setError(err.message || "加载失败");
     } finally {
@@ -205,9 +225,9 @@ export function DIDListPage() {
                   <tr key={item.did} className="hover:bg-slate-50">
                     <td className="px-6 py-4">
                       <div className="font-mono text-sm text-slate-900">
-                        {item.did.length > 30
+                        {(item.did?.length ?? 0) > 30
                           ? `${item.did.slice(0, 20)}...${item.did.slice(-8)}`
-                          : item.did}
+                          : item.did ?? "-"}
                       </div>
                     </td>
                     <td className="px-6 py-4">

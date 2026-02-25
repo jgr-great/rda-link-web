@@ -1,7 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import type { OrganizationNode, NodeEvent } from "@/types/node";
+import type { AssetListItem } from "@/types/asset";
+import { ASSET_STATUS_CONFIG } from "@/types/asset";
 import { nodesApi } from "@/api/nodes";
+import { assetsApi } from "@/api/assets";
 import { LoadingSpinner, ErrorAlert, Card } from "@/components/ui";
 import {
   NodeStatusBadge,
@@ -21,9 +24,10 @@ export function NodeDetailPage() {
   const { currentRole } = useAuthStore();
   const isAdmin = currentRole === "admin";
 
-  // State
   const [node, setNode] = useState<OrganizationNode | null>(null);
   const [events, setEvents] = useState<NodeEvent[]>([]);
+  const [recentAssets, setRecentAssets] = useState<AssetListItem[]>([]);
+  const [assetCount, setAssetCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,13 +44,18 @@ export function NodeDetailPage() {
       setLoading(true);
       setError(null);
 
-      const [nodeRes, eventsRes] = await Promise.all([
+      const [nodeRes, eventsRes, assetsRes] = await Promise.all([
         nodesApi.getDetail(did),
         nodesApi.getEvents(did),
+        assetsApi.list({ issuer: did, pageSize: 3 }).catch(() => null),
       ]);
 
       setNode(nodeRes);
       setEvents(eventsRes);
+      if (assetsRes) {
+        setRecentAssets(assetsRes.data);
+        setAssetCount(assetsRes.pagination.total);
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "加载失败");
     } finally {
@@ -145,17 +154,13 @@ export function NodeDetailPage() {
 
   return (
     <div className="p-6">
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm text-slate-500 mb-4">
-        <button
-          onClick={() => navigate("/nodes")}
-          className="hover:text-blue-600"
-        >
+      <nav className="flex items-center gap-2 text-sm text-slate-500 mb-4">
+        <Link to="/nodes" className="hover:text-blue-600">
           节点管理
-        </button>
+        </Link>
         <span>/</span>
         <span className="text-slate-900">{node.name}</span>
-      </div>
+      </nav>
 
       {/* Header */}
       <div className="flex items-start justify-between mb-6">
@@ -260,6 +265,49 @@ export function NodeDetailPage() {
             </p>
           </Card>
         )}
+
+        {/* 资产概况 */}
+        <Card title="资产概况">
+          <div className="mb-4">
+            <span className="text-2xl font-bold text-slate-900">{assetCount}</span>
+            <span className="text-sm text-slate-500 ml-1">个资产</span>
+          </div>
+          {recentAssets.length > 0 ? (
+            <>
+              <div className="text-xs text-slate-500 mb-2">最近发行</div>
+              <div className="divide-y divide-slate-100">
+                {recentAssets.map((a) => (
+                  <Link
+                    key={a.id}
+                    to={`/assets/${encodeURIComponent(a.id)}`}
+                    className="flex items-center justify-between py-2 hover:bg-slate-50 rounded transition-colors block"
+                  >
+                    <span className="text-sm text-slate-900 truncate">{a.name}</span>
+                    <span className={`text-xs px-2 py-0.5 rounded shrink-0 ml-2 ${ASSET_STATUS_CONFIG[a.status].bgColor} ${ASSET_STATUS_CONFIG[a.status].color}`}>
+                      {ASSET_STATUS_CONFIG[a.status].label}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-slate-500">暂无已发行资产</p>
+          )}
+          <div className="mt-4 pt-3 border-t border-slate-100 flex flex-col gap-1">
+            <Link
+              to={`/assets?issuer=${encodeURIComponent(node.did)}`}
+              className="text-sm text-blue-600 hover:underline"
+            >
+              查看全部资产
+            </Link>
+            <Link
+              to={`/assets/issuer/${encodeURIComponent(node.did)}`}
+              className="text-sm text-blue-600 hover:underline"
+            >
+              查看资产清单 (Manifest)
+            </Link>
+          </div>
+        </Card>
       </div>
 
       {/* Timeline & KYB */}

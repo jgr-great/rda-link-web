@@ -17,6 +17,8 @@ export interface AssetListItem {
   complianceStatus: ComplianceStatus
   summary?: string
   accreditedOnly?: boolean
+  projectId: string
+  projectName: string
   createdAt: string
   updatedAt?: string
 }
@@ -146,6 +148,7 @@ export interface AssetListRequest {
   status?: AssetStatus[]
   type?: AssetType[]
   issuer?: string
+  projectId?: string
   search?: string
   sortBy?: 'createdAt' | 'name' | 'updatedAt'
   sortOrder?: 'asc' | 'desc'
@@ -286,6 +289,8 @@ export interface AssetRegistrationListItem {
   status: AssetRegistrationStatus
   issuerDid: string
   issuerName?: string
+  projectId: string
+  projectName: string
   filesCount: number
   createdAt: string
   updatedAt: string
@@ -328,6 +333,7 @@ export interface AssetRegistrationTimelineEvent {
 export interface CreateAssetRegistrationPayload {
   name: string
   type: AssetType
+  projectId: string
   description?: string
   summary?: string
   estimatedValue?: string
@@ -348,5 +354,6 @@ export interface AssetRegistrationListRequest {
   pageSize?: number
   status?: AssetRegistrationStatus[]
   type?: AssetType[]
+  projectId?: string
   search?: string
 }

@@ -112,10 +112,8 @@ function App() {
         <Route path="/federation/votes/:id" element={<VoteDetailPage />} />
         <Route path="/federation/:did" element={<MemberDetailPage />} />
 
-        {/* Assets */}
+        {/* Assets - 资产市场（全局只读浏览） */}
         <Route path="/assets" element={<AssetListPage />} />
-        <Route path="/assets/register" element={<AssetRegisterPage />} />
-        <Route path="/assets/register/:id" element={<AssetRegisterPage />} />
         <Route path="/assets/issuer/:did" element={<IssuerManifestPage />} />
         <Route path="/assets/:id" element={<AssetDetailPage />} />
 
@@ -127,6 +125,8 @@ function App() {
         <Route element={<RequireAuth />}>
           <Route path="/scopes" element={<MyScopesPage />} />
           <Route path="/scopes/:id" element={<UserScopeDetailPage />} />
+          <Route path="/scopes/:scopeId/assets/register" element={<AssetRegisterPage />} />
+          <Route path="/scopes/:scopeId/assets/register/:id" element={<AssetRegisterPage />} />
         </Route>
 
         {/* Admin (requires login) */}

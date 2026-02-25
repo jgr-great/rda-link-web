@@ -37,17 +37,9 @@ const navigation: NavItem[] = [
     children: [{ name: "治理投票", href: "/federation/votes" }],
   },
   {
-    name: "资产",
+    name: "资产市场",
     href: "/assets",
     icon: AssetIcon,
-    children: [
-      { name: "资产列表", href: "/assets" },
-      {
-        name: "资产登记",
-        href: "/assets/register",
-        roles: ["institution", "admin"],
-      },
-    ],
   },
   {
     name: "背书管理",

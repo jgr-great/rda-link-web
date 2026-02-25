@@ -38,6 +38,7 @@ export const assetsHandlers = [
     const statusParam = url.searchParams.get('status')
     const typeParam = url.searchParams.get('type')
     const issuer = url.searchParams.get('issuer')
+    const projectId = url.searchParams.get('projectId')
     const search = url.searchParams.get('search') || ''
     const sortBy = url.searchParams.get('sortBy') || 'createdAt'
     const sortOrder = url.searchParams.get('sortOrder') || 'desc'
@@ -55,13 +56,17 @@ export const assetsHandlers = [
     if (issuer) {
       items = items.filter((a) => a.issuerDid === issuer)
     }
+    if (projectId) {
+      items = items.filter((a) => a.projectId === projectId)
+    }
     if (search.trim().length >= 2) {
       const q = search.toLowerCase()
       items = items.filter(
         (a) =>
           a.name.toLowerCase().includes(q) ||
           (a.summary?.toLowerCase().includes(q)) ||
-          (a.issuerName?.toLowerCase().includes(q))
+          (a.issuerName?.toLowerCase().includes(q)) ||
+          (a.projectName?.toLowerCase().includes(q))
       )
     }
 
@@ -143,6 +148,7 @@ export const assetsHandlers = [
     const pageSize = parseInt(url.searchParams.get('pageSize') || '20', 10)
     const statusParam = url.searchParams.get('status')
     const typeParam = url.searchParams.get('type')
+    const projectId = url.searchParams.get('projectId')
     const search = url.searchParams.get('search') || ''
 
     let items = Array.from(mockRegistrations.values()) as AssetRegistrationListItem[]
@@ -155,12 +161,16 @@ export const assetsHandlers = [
       const types = typeParam.split(',') as AssetType[]
       items = items.filter((r) => types.includes(r.type))
     }
+    if (projectId) {
+      items = items.filter((r) => r.projectId === projectId)
+    }
     if (search.trim().length >= 2) {
       const q = search.toLowerCase()
       items = items.filter(
         (r) =>
           r.name.toLowerCase().includes(q) ||
-          (r.issuerName?.toLowerCase().includes(q))
+          (r.issuerName?.toLowerCase().includes(q)) ||
+          (r.projectName?.toLowerCase().includes(q))
       )
     }
 
@@ -208,6 +218,10 @@ export const assetsHandlers = [
     const payload = (await request.json()) as CreateAssetRegistrationPayload
     const now = new Date()
 
+    const projectNames: Record<string, string> = {
+      'scope-proj-alpha': 'Project Alpha',
+      'scope-org-acme': 'Acme Corp',
+    }
     const newReg: AssetRegistration = {
       id: `reg-${Date.now()}`,
       name: payload.name,
@@ -215,6 +229,8 @@ export const assetsHandlers = [
       status: 'DRAFT',
       issuerDid: 'did:natp:node:current-user',
       issuerName: '当前用户机构',
+      projectId: payload.projectId,
+      projectName: projectNames[payload.projectId] ?? '当前项目',
       filesCount: 0,
       createdAt: now.toISOString(),
       updatedAt: now.toISOString(),

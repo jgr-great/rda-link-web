@@ -25,6 +25,7 @@ export const assetsApi = {
         status: params?.status?.join(','),
         type: params?.type?.join(','),
         issuer: params?.issuer,
+        projectId: params?.projectId,
         search: params?.search,
         sortBy: params?.sortBy,
         sortOrder: params?.sortOrder,
@@ -73,6 +74,7 @@ export const assetsApi = {
         pageSize: params?.pageSize,
         status: params?.status?.join(','),
         type: params?.type?.join(','),
+        projectId: params?.projectId,
         search: params?.search,
       },
     })

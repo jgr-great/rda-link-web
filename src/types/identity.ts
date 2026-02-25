@@ -16,6 +16,7 @@ export interface Scope {
 export interface ScopeChild extends Scope {
   members_count?: number
   roles_count?: number
+  assets_count?: number
 }
 
 // ─── Identity Type (platform-level, "who you are") ──────────────────
