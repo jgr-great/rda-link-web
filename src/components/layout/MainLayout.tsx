@@ -4,6 +4,7 @@ import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useDisconnect } from "wagmi";
 import { useAuthStore } from "@/stores/auth";
 import { useWalletSync } from "@/hooks/useWalletSync";
+import { IdentitySwitcher } from "@/components/identity/IdentitySwitcher";
 import type { UserRole } from "@/types";
 
 interface NavItem {
@@ -53,6 +54,17 @@ const navigation: NavItem[] = [
     href: "/endorsements",
     icon: EndorsementIcon,
     roles: ["institution", "expert", "admin"],
+  },
+  {
+    name: "管理后台",
+    href: "/admin",
+    icon: AdminIcon,
+    roles: ["admin"],
+    children: [
+      { name: "身份类型", href: "/admin/identity-types" },
+      { name: "Scope 管理", href: "/admin/scopes" },
+      { name: "申请审批", href: "/admin/applications" },
+    ],
   },
   { name: "设置", href: "/settings", icon: SettingsIcon },
 ];
@@ -122,18 +134,17 @@ export function MainLayout() {
           {/* Navigation */}
           <nav className="p-4 space-y-1 flex-1">
             {navigation
-              .filter((item) => !item.roles || item.roles.includes(currentRole))
+              .filter((item) => import.meta.env.DEV || !item.roles || item.roles.includes(currentRole))
               .map((item) => {
                 const isActive =
                   location.pathname === item.href ||
                   (item.href !== "/" &&
                     location.pathname.startsWith(item.href));
 
-                // Filter children by role
                 const visibleChildren =
                   item.children?.filter(
                     (child) =>
-                      !child.roles || child.roles.includes(currentRole),
+                      import.meta.env.DEV || !child.roles || child.roles.includes(currentRole),
                   ) || [];
 
                 return (
@@ -256,6 +267,9 @@ export function MainLayout() {
             </div>
 
             <div className="flex items-center gap-4">
+              {/* Identity Switcher */}
+              {isLoggedIn && <IdentitySwitcher />}
+
               {/* Wallet Connect Button */}
               <ConnectButton
                 accountStatus="address"
@@ -405,6 +419,24 @@ function AssetIcon({ className }: { className?: string }) {
         strokeLinejoin="round"
         strokeWidth={2}
         d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+      />
+    </svg>
+  );
+}
+
+function AdminIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
       />
     </svg>
   );

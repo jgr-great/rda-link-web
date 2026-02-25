@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { MainLayout } from "./components/layout/MainLayout";
 import { AuthLayout } from "./components/layout/AuthLayout";
 import { SettingsLayout } from "./components/layout/SettingsLayout";
+import { AdminLayout } from "./components/layout/AdminLayout";
 
 // Auth pages
 import { LoginPage } from "./pages/auth/LoginPage";
@@ -47,10 +48,17 @@ import {
   EndorsementDetailPage,
 } from "./pages/endorsements";
 
+// Admin pages
+import { IdentityTypesPage } from "./pages/admin/IdentityTypesPage";
+import { ScopesPage } from "./pages/admin/ScopesPage";
+import { ScopeDetailPage } from "./pages/admin/ScopeDetailPage";
+import { AdminApplicationsPage } from "./pages/admin/ApplicationsPage";
+
 // Settings pages
 import { AccountPage } from "./pages/settings/AccountPage";
 import { WalletsPage } from "./pages/settings/WalletsPage";
 import { MyDIDPage } from "./pages/settings/MyDIDPage";
+import { MyIdentitiesPage } from "./pages/settings/MyIdentitiesPage";
 
 // Other pages
 import { HomePage } from "./pages/HomePage";
@@ -109,10 +117,20 @@ function App() {
         <Route path="/endorsements" element={<EndorsementListPage />} />
         <Route path="/endorsements/:id" element={<EndorsementDetailPage />} />
 
+        {/* Admin */}
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<Navigate to="/admin/identity-types" replace />} />
+          <Route path="identity-types" element={<IdentityTypesPage />} />
+          <Route path="scopes" element={<ScopesPage />} />
+          <Route path="scopes/:id" element={<ScopeDetailPage />} />
+          <Route path="applications" element={<AdminApplicationsPage />} />
+        </Route>
+
         {/* Settings */}
         <Route path="/settings" element={<SettingsLayout />}>
           <Route index element={<Navigate to="/settings/account" replace />} />
           <Route path="account" element={<AccountPage />} />
+          <Route path="identities" element={<MyIdentitiesPage />} />
           <Route path="did" element={<MyDIDPage />} />
           <Route path="wallets" element={<WalletsPage />} />
         </Route>
