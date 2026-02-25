@@ -55,7 +55,7 @@ export function UserScopeDetailPage() {
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex items-center gap-3">
         <Link to="/scopes" className="text-sm text-blue-600 hover:text-blue-700">
-          ← 我的组织
+          ← 组织管理
         </Link>
         <span className="text-slate-300">/</span>
         <h2 className="text-xl font-bold text-slate-900">{scope.name}</h2>
@@ -94,7 +94,7 @@ export function UserScopeDetailPage() {
           basePath="/scopes"
         />
       )}
-      {activeTab === 'roles' && <RolesTab scopeId={scope.id} />}
+      {activeTab === 'roles' && <RolesTab scopeId={scope.id} mode="user" />}
       {activeTab === 'members' && <MembersTab scopeId={scope.id} />}
       {activeTab === 'invites' && <InvitesTab scopeId={scope.id} />}
     </div>

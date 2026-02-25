@@ -3,6 +3,7 @@ import { MainLayout } from "./components/layout/MainLayout";
 import { AuthLayout } from "./components/layout/AuthLayout";
 import { SettingsLayout } from "./components/layout/SettingsLayout";
 import { AdminLayout } from "./components/layout/AdminLayout";
+import { RequireAuth } from "./components/auth/RequireAuth";
 
 // Auth pages
 import { LoginPage } from "./pages/auth/LoginPage";
@@ -62,7 +63,8 @@ import { UserScopeDetailPage } from "./pages/scopes/UserScopeDetailPage";
 import { AccountPage } from "./pages/settings/AccountPage";
 import { WalletsPage } from "./pages/settings/WalletsPage";
 import { MyDIDPage } from "./pages/settings/MyDIDPage";
-import { MyIdentitiesPage } from "./pages/settings/MyIdentitiesPage";
+import { MyOrganizationsPage } from "./pages/settings/MyOrganizationsPage";
+
 
 // Other pages
 import { HomePage } from "./pages/HomePage";
@@ -121,26 +123,32 @@ function App() {
         <Route path="/endorsements" element={<EndorsementListPage />} />
         <Route path="/endorsements/:id" element={<EndorsementDetailPage />} />
 
-        {/* User-facing Scope Management */}
-        <Route path="/scopes" element={<MyScopesPage />} />
-        <Route path="/scopes/:id" element={<UserScopeDetailPage />} />
-
-        {/* Admin */}
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<Navigate to="/admin/identity-types" replace />} />
-          <Route path="identity-types" element={<IdentityTypesPage />} />
-          <Route path="scopes" element={<ScopesPage />} />
-          <Route path="scopes/:id" element={<ScopeDetailPage />} />
-          <Route path="applications" element={<AdminApplicationsPage />} />
+        {/* User-facing Scope Management (requires login) */}
+        <Route element={<RequireAuth />}>
+          <Route path="/scopes" element={<MyScopesPage />} />
+          <Route path="/scopes/:id" element={<UserScopeDetailPage />} />
         </Route>
 
-        {/* Settings */}
-        <Route path="/settings" element={<SettingsLayout />}>
-          <Route index element={<Navigate to="/settings/account" replace />} />
-          <Route path="account" element={<AccountPage />} />
-          <Route path="identities" element={<MyIdentitiesPage />} />
-          <Route path="did" element={<MyDIDPage />} />
-          <Route path="wallets" element={<WalletsPage />} />
+        {/* Admin (requires login) */}
+        <Route element={<RequireAuth />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<Navigate to="/admin/identity-types" replace />} />
+            <Route path="identity-types" element={<IdentityTypesPage />} />
+            <Route path="scopes" element={<ScopesPage />} />
+            <Route path="scopes/:id" element={<ScopeDetailPage />} />
+            <Route path="applications" element={<AdminApplicationsPage />} />
+          </Route>
+        </Route>
+
+        {/* Settings (requires login) */}
+        <Route element={<RequireAuth />}>
+          <Route path="/settings" element={<SettingsLayout />}>
+            <Route index element={<Navigate to="/settings/account" replace />} />
+            <Route path="account" element={<AccountPage />} />
+            <Route path="organizations" element={<MyOrganizationsPage />} />
+            <Route path="did" element={<MyDIDPage />} />
+            <Route path="wallets" element={<WalletsPage />} />
+          </Route>
         </Route>
 
         {/* 404 */}

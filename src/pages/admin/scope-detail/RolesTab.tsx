@@ -4,14 +4,24 @@ import { Modal, ModalActions } from '@/components/ui/Modal'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { adminRolesApi } from '@/api/admin'
+import { identityApi } from '@/api/identity'
 import type { Role, Permission } from '@/types/identity'
 
-export function RolesTab({ scopeId }: { scopeId: string }) {
+interface RolesTabProps {
+  scopeId: string
+  mode?: 'admin' | 'user'
+}
+
+export function RolesTab({ scopeId, mode = 'admin' }: RolesTabProps) {
   const [roles, setRoles] = useState<Role[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [expandedRole, setExpandedRole] = useState<string | null>(null)
   const [showCreate, setShowCreate] = useState(false)
+  const [applyingRole, setApplyingRole] = useState<string | null>(null)
+  const [applySuccess, setApplySuccess] = useState<string | null>(null)
+
+  const isAdmin = mode === 'admin'
 
   const fetchRoles = async () => {
     try {
@@ -27,34 +37,70 @@ export function RolesTab({ scopeId }: { scopeId: string }) {
 
   useEffect(() => { fetchRoles() }, [scopeId])
 
+  const handleApplyRole = async (roleId: string) => {
+    try {
+      setApplyingRole(roleId)
+      setError(null)
+      setApplySuccess(null)
+      await identityApi.applyRole(scopeId, roleId)
+      const role = roles.find((r) => r.id === roleId)
+      setApplySuccess(`已提交「${role?.name || ''}」角色申请，请等待审批`)
+    } catch (err: any) {
+      setError(err.message || '申请失败')
+    } finally {
+      setApplyingRole(null)
+    }
+  }
+
   if (loading) return <LoadingSpinner />
-  if (error) return <ErrorAlert message={error} />
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <button
-          onClick={() => setShowCreate(true)}
-          className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
-        >
-          + 创建角色
-        </button>
-      </div>
+      {isAdmin && (
+        <div className="flex justify-end">
+          <button
+            onClick={() => setShowCreate(true)}
+            className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            + 创建角色
+          </button>
+        </div>
+      )}
+
+      {error && <ErrorAlert message={error} />}
+
+      {applySuccess && (
+        <div className="flex items-center gap-2 p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">
+          <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+          </svg>
+          {applySuccess}
+        </div>
+      )}
 
       {roles.length === 0 ? (
         <div className="text-center py-8 text-sm text-slate-400 border border-dashed border-slate-200 rounded-lg">
-          暂无角色，点击上方按钮创建
+          {isAdmin ? '暂无角色，点击上方按钮创建' : '该组织暂无可申请的角色'}
         </div>
       ) : (
         <div className="space-y-3">
           {roles.map((role) => (
-            <RoleCard
-              key={role.id}
-              role={role}
-              expanded={expandedRole === role.id}
-              onToggle={() => setExpandedRole(expandedRole === role.id ? null : role.id)}
-              onChanged={fetchRoles}
-            />
+            isAdmin ? (
+              <RoleCard
+                key={role.id}
+                role={role}
+                expanded={expandedRole === role.id}
+                onToggle={() => setExpandedRole(expandedRole === role.id ? null : role.id)}
+                onChanged={fetchRoles}
+              />
+            ) : (
+              <UserRoleCard
+                key={role.id}
+                role={role}
+                applying={applyingRole === role.id}
+                onApply={() => handleApplyRole(role.id)}
+              />
+            )
           ))}
         </div>
       )}
@@ -70,6 +116,95 @@ export function RolesTab({ scopeId }: { scopeId: string }) {
         />
       )}
     </div>
+  )
+}
+
+// ─── User Role Card (read-only with apply) ──────────────────────────
+
+function UserRoleCard({
+  role,
+  applying,
+  onApply,
+}: {
+  role: Role
+  applying: boolean
+  onApply: () => void
+}) {
+  const [permissions, setPermissions] = useState<Permission[]>([])
+  const [loadingPerms, setLoadingPerms] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+
+  useEffect(() => {
+    if (!expanded) return
+    ;(async () => {
+      try {
+        setLoadingPerms(true)
+        const data = await adminRolesApi.getPermissions(role.id)
+        setPermissions(data)
+      } catch {
+        // silent - permissions are optional info
+      } finally {
+        setLoadingPerms(false)
+      }
+    })()
+  }, [expanded, role.id])
+
+  return (
+    <Card padding="none">
+      <div
+        className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-slate-50 transition-colors"
+        onClick={() => setExpanded(!expanded)}
+      >
+        <div className="flex items-center gap-3">
+          <svg
+            className={`w-4 h-4 text-slate-400 transition-transform ${expanded ? 'rotate-90' : ''}`}
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+          <span className="text-sm font-semibold text-slate-900">{role.name}</span>
+        </div>
+        <button
+          onClick={(e) => {
+            e.stopPropagation()
+            onApply()
+          }}
+          disabled={applying}
+          className="px-3 py-1.5 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+        >
+          {applying ? '申请中...' : '申请加入'}
+        </button>
+      </div>
+
+      {expanded && (
+        <div className="px-4 pb-4 border-t border-slate-100">
+          {loadingPerms ? (
+            <div className="py-4"><LoadingSpinner /></div>
+          ) : (
+            <div className="pt-3">
+              <span className="text-xs font-medium text-slate-500">权限列表</span>
+              {permissions.length === 0 ? (
+                <div className="text-xs text-slate-400 py-2">暂无权限信息</div>
+              ) : (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {permissions.map((p) => (
+                    <span
+                      key={p.key}
+                      className="text-xs font-mono bg-slate-100 text-slate-700 px-2 py-1 rounded"
+                      title={p.description}
+                    >
+                      {p.key}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </Card>
   )
 }
 

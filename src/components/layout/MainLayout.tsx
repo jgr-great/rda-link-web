@@ -10,7 +10,8 @@ interface NavItem {
   name: string;
   href: string;
   icon: (props: { className?: string }) => ReactElement;
-  roles?: UserRole[]; // If specified, only show to these roles
+  roles?: UserRole[];
+  auth?: boolean;
   children?: Array<{ name: string; href: string; roles?: UserRole[] }>;
 }
 
@@ -58,11 +59,13 @@ const navigation: NavItem[] = [
     name: "组织管理",
     href: "/scopes",
     icon: ScopeIcon,
+    auth: true,
   },
   {
     name: "管理后台",
     href: "/admin",
     icon: AdminIcon,
+    auth: true,
     roles: ["admin"],
     children: [
       { name: "身份类型", href: "/admin/identity-types" },
@@ -70,7 +73,7 @@ const navigation: NavItem[] = [
       { name: "申请审批", href: "/admin/applications" },
     ],
   },
-  { name: "设置", href: "/settings", icon: SettingsIcon },
+  { name: "设置", href: "/settings", icon: SettingsIcon, auth: true },
 ];
 
 const didTools = [
@@ -138,7 +141,10 @@ export function MainLayout() {
           {/* Navigation */}
           <nav className="p-4 space-y-1 flex-1">
             {navigation
-              .filter((item) => import.meta.env.DEV || !item.roles || item.roles.includes(currentRole))
+              .filter((item) => {
+                if (item.auth && !isLoggedIn) return false;
+                return import.meta.env.DEV || !item.roles || item.roles.includes(currentRole);
+              })
               .map((item) => {
                 const isActive =
                   location.pathname === item.href ||
