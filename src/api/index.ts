@@ -1,4 +1,4 @@
-export { apiClient, IS_MOCK } from './client'
+export { apiClient } from './client'
 export { authApi } from './auth'
 export { identityApi } from './identity'
 export { didApi } from './did'

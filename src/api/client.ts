@@ -135,8 +135,3 @@ apiClient.interceptors.response.use(
   },
 )
 
-export function mockDelay(ms: number = 500): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-export const IS_MOCK = false

@@ -128,3 +128,34 @@ export interface DIDDeactivateResponse {
   did: string
   deactivated: boolean
 }
+
+// Capabilities / KYC / Expert
+export interface ApiResponse<T> {
+  data: T
+}
+
+export interface StartKYCRequest {
+  level: 'BASIC' | 'STANDARD' | 'ACCREDITED'
+}
+
+export interface StartKYCResponse {
+  sessionId: string
+  redirectUrl: string
+  expiresAt: string
+}
+
+export interface KYCStatusResponse {
+  status: 'NONE' | 'PENDING' | 'VERIFIED' | 'REJECTED'
+  level?: 'BASIC' | 'STANDARD' | 'ACCREDITED'
+  verifiedAt?: string
+}
+
+export interface ApplyExpertRequest {
+  expertType: string
+}
+
+export interface ExpertStatusResponse {
+  status: 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED'
+  expertType?: string
+  approvedAt?: string
+}
