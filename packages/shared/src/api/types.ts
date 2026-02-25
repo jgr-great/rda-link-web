@@ -152,6 +152,7 @@ export interface KYCStatusResponse {
 
 export interface ApplyExpertRequest {
   expertType: string
+  licenseNumber?: string
 }
 
 export interface ExpertStatusResponse {

@@ -22,7 +22,7 @@ type SubTab = "published" | "registrations";
 const STATUS_OPTIONS: AssetStatus[] = ["ACTIVE", "PENDING", "SUSPENDED", "CLOSED"];
 const TYPE_OPTIONS: AssetType[] = ["BOND", "EQUITY", "FUND", "REAL_ESTATE", "OTHER"];
 
-export function ProjectAssetsTab({ scopeId, scopeName }: ProjectAssetsTabProps) {
+export function ProjectAssetsTab({ scopeId }: ProjectAssetsTabProps) {
   const navigate = useNavigate();
   const [subTab, setSubTab] = useState<SubTab>("published");
 

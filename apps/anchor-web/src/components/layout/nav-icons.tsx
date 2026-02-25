@@ -1,5 +1,3 @@
-import type { ReactElement } from 'react'
-
 export function HomeIcon({ className }: { className?: string }) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">

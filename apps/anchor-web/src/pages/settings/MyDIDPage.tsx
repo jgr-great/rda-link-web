@@ -9,7 +9,7 @@ import {
   ServiceEndpointList,
 } from '@/components/did'
 import { Card, ErrorAlert } from '@/components/ui'
-import type { DIDDocument, DIDResolutionResult, DIDCapability } from '@/types'
+import type { DIDResolutionResult, DIDCapability } from '@/types'
 
 const ALL_CAPABILITIES: DIDCapability[] = [
   'TICKET_ISSUE',

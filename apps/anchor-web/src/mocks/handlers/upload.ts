@@ -8,7 +8,6 @@ export const uploadHandlers = [
     await delay(600)
     const formData = await request.formData()
     const file = formData.get('file') as File | null
-    const type = formData.get('type') as string || 'BUSINESS_LICENSE'
 
     const fileName = file?.name || 'document.pdf'
     const fileSize = file?.size || 0

@@ -4,14 +4,16 @@ import { ConnectButton } from '@rainbow-me/rainbowkit'
 import { useConnection, useSignMessage } from 'wagmi'
 import { useAuthStore } from '@/stores/auth'
 import { authApi } from '@/api'
+import type { LoginResponse } from '@rda-link/shared/api/types'
 
 type LoginTab = 'password' | 'wallet'
+type LoginFn = (response: LoginResponse) => void
 
 function PasswordLoginForm({
   login,
   navigate,
 }: {
-  login: ReturnType<typeof useAuthStore>['login']
+  login: LoginFn
   navigate: ReturnType<typeof useNavigate>
 }) {
   const [email, setEmail] = useState('')
@@ -97,7 +99,7 @@ function WalletLoginForm({
   login,
   navigate,
 }: {
-  login: ReturnType<typeof useAuthStore>['login']
+  login: LoginFn
   navigate: ReturnType<typeof useNavigate>
 }) {
   const { address, isConnected, chainId } = useConnection()

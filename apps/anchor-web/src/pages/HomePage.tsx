@@ -4,7 +4,7 @@ import { useAuthStore } from '@/stores/auth'
 import { capabilityInfo } from '@/services/mock/data'
 
 export function HomePage() {
-  const { isLoggedIn, identityLevel, did, didDocument, capabilities, user } = useAuthStore()
+  const { isLoggedIn, identityLevel, did, didDocument, capabilities, identity } = useAuthStore()
   const { address, isConnected } = useWalletSync()
 
   return (
@@ -115,7 +115,7 @@ export function HomePage() {
                 👤
               </div>
               <div className="flex-1">
-                <div className="font-medium text-slate-900">{user?.email}</div>
+                <div className="font-medium text-slate-900">{identity?.email ?? identity?.display_name ?? identity?.subject}</div>
                 <div className="text-sm text-slate-500">Web2 账户</div>
               </div>
               <LevelBadge level={identityLevel} />

@@ -151,6 +151,30 @@ export const capabilityInfo = {
     requirement: '注册为节点',
     icon: '✅',
   },
+  TICKET_REQUEST: {
+    name: '请求 Ticket',
+    description: '请求访问授权 Ticket',
+    requirement: '创建 DID 即可获得',
+    icon: '📋',
+  },
+  ASSET_VIEW: {
+    name: '查看资产',
+    description: '查看平台资产信息',
+    requirement: '创建 DID 即可获得',
+    icon: '👁️',
+  },
+  ASSET_INVEST: {
+    name: '投资资产',
+    description: '投资 RWA 资产',
+    requirement: '完成 KYC Standard 认证',
+    icon: '📈',
+  },
+  ASSET_INVEST_ACCREDITED: {
+    name: '合格投资者',
+    description: '投资合格投资者专属资产',
+    requirement: '完成 KYC Accredited 认证',
+    icon: '🏆',
+  },
   AUDIT_ATTEST: {
     name: '签发证明',
     description: '作为审计师签发审计证明',

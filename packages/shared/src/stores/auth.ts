@@ -31,6 +31,7 @@ interface AuthState {
   setDID: (did: string, document: DIDDocument) => void
   clearDID: () => void
   updateCapabilities: (capabilities: DIDCapability[]) => void
+  updateUser: (updates: Partial<Pick<IdentitySummary, 'kycStatus' | 'kycLevel' | 'email'>>) => void
   setRole: (role: UserRole) => void
   recalculateIdentityLevel: () => void
 }
@@ -158,6 +159,13 @@ export const useAuthStore = create<AuthState>()(
           } : null,
         })
         get().recalculateIdentityLevel()
+      },
+
+      updateUser: (updates) => {
+        const identity = get().identity
+        if (identity) {
+          set({ identity: { ...identity, ...updates } })
+        }
       },
 
       setRole: (role) => {

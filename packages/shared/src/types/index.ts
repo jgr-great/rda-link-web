@@ -11,6 +11,9 @@ export interface IdentitySummary {
   subject: string
   display_name: string
   did: string | null
+  email?: string
+  kycStatus?: KYCStatus
+  kycLevel?: KYCLevel
 }
 
 export interface IdentityResponse {
@@ -54,8 +57,12 @@ export type NATPRole = 'MAIN' | 'ISSUER' | 'AUDITOR' | 'CUSTODIAN' | 'CREATOR' |
 export type DIDCapability =
   | 'TICKET_ISSUE'
   | 'TICKET_VERIFY'
+  | 'TICKET_REQUEST'
   | 'AUDIT_ATTEST'
   | 'ASSET_HOST'
+  | 'ASSET_VIEW'
+  | 'ASSET_INVEST'
+  | 'ASSET_INVEST_ACCREDITED'
   | 'PAYMENT_RECEIVE'
 
 export interface DIDDocument {
@@ -89,6 +96,7 @@ export interface ServiceEndpoint {
 export interface NATPExtension {
   role: NATPRole
   registeredAt: string
+  walletAddress?: string
   kybStatus?: 'PENDING' | 'VERIFIED' | 'SUSPENDED' | 'REVOKED'
   jurisdictions?: string[]
   accounts?: string[]
