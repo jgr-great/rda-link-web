@@ -95,6 +95,19 @@ export function initMockDIDData() {
     mockDIDDocuments.set(doc.id, doc)
   })
 
+  // Restore DID created in a previous session from auth store
+  try {
+    const raw = localStorage.getItem('rda-link-auth')
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      const did: string | null = parsed?.state?.did
+      const didDoc = parsed?.state?.didDocument
+      if (did && didDoc && !mockDIDDocuments.has(did)) {
+        mockDIDDocuments.set(did, didDoc as DIDDocument)
+      }
+    }
+  } catch { /* ignore parse errors */ }
+
   // Mock address lookup: 0x1234... -> alice
   mockAddressToDIDs.set('0x1234567890abcdef1234567890abcdef12345678', [sampleDIDs[0]])
   mockAddressToDIDs.set('0xabcdef1234567890abcdef1234567890abcdef12', [sampleDIDs[0], sampleDIDs[2]])

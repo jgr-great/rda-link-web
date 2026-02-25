@@ -157,12 +157,6 @@ export function HomePage() {
                     <div className="text-sm text-slate-500 mt-1">
                       角色: {didDocument?.natp?.role || 'INVESTOR'}
                     </div>
-                    <Link
-                      to={`/did/${encodeURIComponent(did)}`}
-                      className="text-sm text-blue-600 hover:text-blue-700"
-                    >
-                      查看详情 →
-                    </Link>
                   </>
                 ) : isConnected ? (
                   <>
