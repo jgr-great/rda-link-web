@@ -7,7 +7,7 @@ export type KYCLevel = 'BASIC' | 'STANDARD' | 'ACCREDITED'
 
 export interface IdentitySummary {
   id: string
-  type: 'OPERATOR' | 'USER'
+  type: string
   subject: string
   display_name: string
   did: string | null
@@ -16,7 +16,8 @@ export interface IdentitySummary {
 export interface IdentityResponse {
   id: string
   account_id: string
-  type: 'OPERATOR' | 'USER'
+  type: string
+  type_name?: string
   is_default: boolean
   display_name: string
   email: string | null

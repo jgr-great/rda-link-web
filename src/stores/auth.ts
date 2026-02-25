@@ -2,8 +2,6 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { IdentitySummary, IdentityLevel, UserRole, DIDDocument, DIDCapability } from '@/types'
 import type { LoginResponse } from '@/api/types'
-import { useIdentityStore } from './identity'
-
 interface AuthState {
   isLoggedIn: boolean
   identity: IdentitySummary | null
@@ -65,12 +63,6 @@ export const useAuthStore = create<AuthState>()(
           did: response.identity.did,
         })
         get().recalculateIdentityLevel()
-
-        import('@/api/identity').then(({ identityApi }) => {
-          identityApi.getMyInstances()
-            .then((instances) => useIdentityStore.getState().setInstances(instances))
-            .catch(() => {})
-        })
       },
 
       logout: () => {
@@ -86,7 +78,6 @@ export const useAuthStore = create<AuthState>()(
           identityLevel: 0,
           currentRole: 'guest',
         })
-        useIdentityStore.getState().clear()
       },
 
       connectWallet: (address, chainId) => {

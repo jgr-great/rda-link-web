@@ -1,169 +1,56 @@
 import { useState, useEffect } from 'react'
 import { Card } from '@/components/ui/Card'
-import { Modal, ModalActions } from '@/components/ui/Modal'
+import { Modal } from '@/components/ui/Modal'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { identityApi } from '@/api/identity'
-import { useIdentityStore } from '@/stores/identity'
-import type { IdentityInstance, AvailableIdentityType } from '@/types/identity'
-
-const statusConfig: Record<string, { text: string; classes: string }> = {
-  active: { text: '活跃', classes: 'bg-green-50 text-green-700 border-green-200' },
-  pending: { text: '待审批', classes: 'bg-amber-50 text-amber-700 border-amber-200' },
-  rejected: { text: '已拒绝', classes: 'bg-red-50 text-red-700 border-red-200' },
-  suspended: { text: '已暂停', classes: 'bg-slate-100 text-slate-600 border-slate-200' },
-}
+import type { AvailableRole } from '@/types/identity'
 
 export function MyIdentitiesPage() {
-  const [instances, setInstances] = useState<IdentityInstance[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [showApply, setShowApply] = useState(false)
-  const [switching, setSwitching] = useState<string | null>(null)
-
-  const { setInstances: storeSetInstances, setActive, activeInstanceId } = useIdentityStore()
-
-  const fetchInstances = async () => {
-    try {
-      setLoading(true)
-      setError(null)
-      const data = await identityApi.getMyInstances()
-      setInstances(data)
-      storeSetInstances(data)
-    } catch (err: any) {
-      setError(err.message || '加载失败')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => { fetchInstances() }, [])
-
-  const handleSwitch = async (instance: IdentityInstance) => {
-    if (instance.status !== 'active' || instance.id === activeInstanceId) return
-    try {
-      setSwitching(instance.id)
-      const updated = await identityApi.switchActive(instance.id)
-      setActive(updated)
-      await fetchInstances()
-    } catch (err: any) {
-      setError(err.message || '切换失败')
-    } finally {
-      setSwitching(null)
-    }
-  }
-
-  if (loading) return <LoadingSpinner />
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">我的身份</h2>
-          <p className="text-sm text-slate-500 mt-1">管理您的身份和权限上下文</p>
+          <h2 className="text-xl font-bold text-slate-900">角色申请</h2>
+          <p className="text-sm text-slate-500 mt-1">申请组织或项目下的角色以获取相应权限</p>
         </div>
         <button
           onClick={() => setShowApply(true)}
           className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
         >
-          申请新身份
+          申请角色
         </button>
       </div>
 
-      {error && <ErrorAlert message={error} />}
-
-      {instances.length === 0 ? (
-        <Card>
-          <div className="text-center py-12 text-slate-500">
-            <p className="text-lg mb-2">暂无身份</p>
-            <p className="text-sm">点击上方按钮申请您的第一个身份</p>
-          </div>
-        </Card>
-      ) : (
-        <div className="space-y-3">
-          {instances.map((instance) => {
-            const status = statusConfig[instance.status] ?? statusConfig.active
-            const isCurrent = instance.id === activeInstanceId
-            const canSwitch = instance.status === 'active' && !isCurrent
-
-            return (
-              <Card key={instance.id} padding="md" className={isCurrent ? 'ring-2 ring-blue-200' : ''}>
-                <div className="flex items-start justify-between">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-base font-semibold text-slate-900">
-                        {instance.identity_type.name}
-                      </span>
-                      <span className="text-sm text-slate-400">@</span>
-                      <span className="text-sm text-slate-600">{instance.scope.name}</span>
-                      {instance.identity_type.is_default && (
-                        <span className="text-xs text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full font-medium">
-                          默认
-                        </span>
-                      )}
-                      {isCurrent && (
-                        <span className="text-xs text-blue-600 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full font-medium">
-                          当前
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-3 text-xs text-slate-500 mt-2">
-                      <span className={`px-2 py-0.5 rounded-full border font-medium ${status.classes}`}>
-                        {status.text}
-                      </span>
-                      {instance.permissions.length > 0 && (
-                        <span>
-                          权限: <span className="text-slate-600 font-mono">{instance.permissions.join(', ')}</span>
-                        </span>
-                      )}
-                      {instance.status === 'pending' && (
-                        <span className="text-amber-600">权限将在审批通过后生效</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="shrink-0 ml-4">
-                    {canSwitch && (
-                      <button
-                        onClick={() => handleSwitch(instance)}
-                        disabled={switching === instance.id}
-                        className="px-3 py-1.5 text-sm text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-50"
-                      >
-                        {switching === instance.id ? '切换中...' : '切换到此身份'}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </Card>
-            )
-          })}
+      <Card>
+        <div className="text-center py-12 text-slate-500 text-sm">
+          <p>选择您要加入的组织或项目，申请对应角色</p>
+          <p className="text-xs text-slate-400 mt-1">审批通过后将获得相应权限</p>
         </div>
-      )}
+      </Card>
 
       {showApply && (
-        <ApplyIdentityModal
+        <ApplyRoleModal
           onClose={() => setShowApply(false)}
-          onSuccess={() => {
-            setShowApply(false)
-            fetchInstances()
-          }}
+          onSuccess={() => setShowApply(false)}
         />
       )}
     </div>
   )
 }
 
-// ─── Apply Identity Modal ───────────────────────────────────────────
+// ─── Apply Role Modal ───────────────────────────────────────────────
 
-function ApplyIdentityModal({
+function ApplyRoleModal({
   onClose,
   onSuccess,
 }: {
   onClose: () => void
   onSuccess: () => void
 }) {
-  const [available, setAvailable] = useState<AvailableIdentityType[]>([])
+  const [available, setAvailable] = useState<AvailableRole[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [applying, setApplying] = useState<string | null>(null)
@@ -173,7 +60,7 @@ function ApplyIdentityModal({
     ;(async () => {
       try {
         setLoading(true)
-        const data = await identityApi.getAvailableTypes()
+        const data = await identityApi.getAvailableRoles()
         setAvailable(data)
         if (data.length > 0) setSelectedScope(data[0].scope.id)
       } catch (err: any) {
@@ -184,13 +71,13 @@ function ApplyIdentityModal({
     })()
   }, [])
 
-  const currentScopeTypes = available.find((a) => a.scope.id === selectedScope)
+  const currentScopeRoles = available.find((a) => a.scope.id === selectedScope)
 
-  const handleApply = async (identityTypeId: string) => {
+  const handleApply = async (roleId: string) => {
     try {
-      setApplying(identityTypeId)
+      setApplying(roleId)
       setError(null)
-      await identityApi.apply(selectedScope, identityTypeId)
+      await identityApi.applyRole(selectedScope, roleId)
       onSuccess()
     } catch (err: any) {
       setError(err.message || '申请失败')
@@ -200,7 +87,7 @@ function ApplyIdentityModal({
   }
 
   return (
-    <Modal open onClose={onClose} title="申请新身份" maxWidth="lg">
+    <Modal open onClose={onClose} title="申请 Scope 角色" maxWidth="lg">
       {loading ? (
         <div className="py-8"><LoadingSpinner /></div>
       ) : (
@@ -208,7 +95,7 @@ function ApplyIdentityModal({
           {error && <ErrorAlert message={error} />}
 
           {available.length === 0 ? (
-            <div className="text-center py-8 text-sm text-slate-400">暂无可申请的身份类型</div>
+            <div className="text-center py-8 text-sm text-slate-400">暂无可申请的角色</div>
           ) : (
             <>
               <div>
@@ -230,32 +117,27 @@ function ApplyIdentityModal({
               </div>
 
               <div>
-                <div className="text-sm font-medium text-slate-700 mb-2">可申请的身份类型</div>
-                {currentScopeTypes && currentScopeTypes.identity_types.length > 0 ? (
+                <div className="text-sm font-medium text-slate-700 mb-2">可申请的角色</div>
+                {currentScopeRoles && currentScopeRoles.roles.length > 0 ? (
                   <div className="space-y-2">
-                    {currentScopeTypes.identity_types.map((type) => (
+                    {currentScopeRoles.roles.map((role) => (
                       <div
-                        key={type.id}
+                        key={role.id}
                         className="flex items-center justify-between p-3 border border-slate-200 rounded-lg"
                       >
-                        <div>
-                          <div className="text-sm font-medium text-slate-900">{type.name}</div>
-                          {type.description && (
-                            <div className="text-xs text-slate-500 mt-0.5">{type.description}</div>
-                          )}
-                        </div>
+                        <span className="text-sm font-medium text-slate-900">{role.name}</span>
                         <button
-                          onClick={() => handleApply(type.id)}
-                          disabled={applying === type.id}
+                          onClick={() => handleApply(role.id)}
+                          disabled={applying === role.id}
                           className="px-3 py-1.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
                         >
-                          {applying === type.id ? '申请中...' : '申请'}
+                          {applying === role.id ? '申请中...' : '申请'}
                         </button>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div className="text-sm text-slate-400 py-4 text-center">该 Scope 暂无可申请的身份类型</div>
+                  <div className="text-sm text-slate-400 py-4 text-center">该 Scope 暂无可申请的角色</div>
                 )}
               </div>
             </>

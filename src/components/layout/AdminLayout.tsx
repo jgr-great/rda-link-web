@@ -1,15 +1,17 @@
 import { Outlet, Link, useLocation } from 'react-router-dom'
+import { RequireRole } from '@/components/auth/RequireRole'
 
 const adminNav = [
   { name: '身份类型', href: '/admin/identity-types', description: '管理平台级身份类型' },
   { name: 'Scope 管理', href: '/admin/scopes', description: '组织和项目管理' },
-  { name: '申请审批', href: '/admin/applications', description: '身份申请审批' },
+  { name: '申请审批', href: '/admin/applications', description: '角色申请审批' },
 ]
 
 export function AdminLayout() {
   const location = useLocation()
 
   return (
+    <RequireRole roles={['admin']}>
     <div className="max-w-6xl mx-auto">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">管理后台</h1>
@@ -45,5 +47,6 @@ export function AdminLayout() {
         </div>
       </div>
     </div>
+    </RequireRole>
   )
 }

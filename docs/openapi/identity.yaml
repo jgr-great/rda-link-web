@@ -22,6 +22,10 @@ tags:
     description: Account management (Admin)
   - name: Identities
     description: Identity management (Admin)
+  - name: IdentityTypes
+    description: Identity type definitions (Admin)
+  - name: IdentityApplications
+    description: Identity application/approval (Admin)
 
 security:
   - bearerAuth: []
@@ -107,6 +111,50 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/IdentityListDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /identity/me/applications:
+    post:
+      tags: [Identity]
+      summary: Apply for a new identity type
+      operationId: applyForIdentity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyIdentityRequest"
+      responses:
+        "201":
+          description: Identity created directly (no approval required)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityDataResponse"
+        "202":
+          description: Application submitted (approval required)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Identity type not found
+    get:
+      tags: [Identity]
+      summary: List my identity applications
+      operationId: listMyApplications
+      responses:
+        "200":
+          description: Application list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationListDataResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
 
@@ -248,11 +296,11 @@ paths:
           in: query
           schema:
             type: string
-        - name: type
+        - name: identity_type_id
           in: query
           schema:
             type: string
-            enum: [OPERATOR, USER]
+          description: 身份类型 slug (如 operator, user)
         - name: limit
           in: query
           schema:
@@ -353,6 +401,202 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  # ---------------------------------------------------------------------------
+  # Identity Types (Admin)
+  # ---------------------------------------------------------------------------
+  /admin/identity-types:
+    get:
+      tags: [IdentityTypes]
+      summary: List identity types
+      operationId: listIdentityTypes
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Identity type list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityTypeListDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [IdentityTypes]
+      summary: Create identity type
+      operationId: createIdentityType
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateIdentityTypeRequest"
+      responses:
+        "201":
+          description: Created identity type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityTypeDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /admin/identity-types/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [IdentityTypes]
+      summary: Get identity type
+      operationId: getIdentityType
+      responses:
+        "200":
+          description: Identity type details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityTypeDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [IdentityTypes]
+      summary: Update identity type
+      operationId: updateIdentityType
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateIdentityTypeRequest"
+      responses:
+        "200":
+          description: Updated identity type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityTypeDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [IdentityTypes]
+      summary: Delete identity type
+      operationId: deleteIdentityType
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "403":
+          description: Cannot delete system identity type
+
+  # ---------------------------------------------------------------------------
+  # Identity Applications (Admin)
+  # ---------------------------------------------------------------------------
+  /admin/identity-applications:
+    get:
+      tags: [IdentityApplications]
+      summary: List identity applications
+      operationId: listIdentityApplications
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING, APPROVED, REJECTED]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Application list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationListWithTotalDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /admin/identity-applications/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [IdentityApplications]
+      summary: Get identity application
+      operationId: getIdentityApplication
+      responses:
+        "200":
+          description: Application details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [IdentityApplications]
+      summary: Review application (approve or reject)
+      operationId: reviewIdentityApplication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewApplicationRequest"
+      responses:
+        "200":
+          description: Updated application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationDataResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Application not in pending status
+
 components:
   securitySchemes:
     bearerAuth:
@@ -370,7 +614,10 @@ components:
           type: string
         type:
           type: string
-          enum: [OPERATOR, USER]
+          description: 身份类型 slug (如 operator, user)
+        type_name:
+          type: string
+          description: 身份类型显示名称
         is_default:
           type: boolean
         display_name:
@@ -448,18 +695,167 @@ components:
 
     CreateIdentityRequest:
       type: object
-      required: [account_id, type]
+      required: [account_id, identity_type_id]
       properties:
         account_id:
           type: string
-        type:
+        identity_type_id:
           type: string
-          enum: [OPERATOR, USER]
+          description: 身份类型 slug (如 operator, user)
         display_name:
           type: string
         email:
           type: string
           nullable: true
+
+    ApplyIdentityRequest:
+      type: object
+      required: [identity_type_id]
+      properties:
+        identity_type_id:
+          type: string
+          description: 身份类型 slug
+        reason:
+          type: string
+          description: 申请理由（需审批时）
+
+    ReviewApplicationRequest:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [approve, reject]
+        comment:
+          type: string
+
+    ApplicationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        account_id:
+          type: string
+        identity_type_id:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, APPROVED, REJECTED]
+        reason:
+          type: string
+        review_comment:
+          type: string
+        reviewer_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        reviewed_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    ApplicationDataResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ApplicationResponse"
+
+    ApplicationListDataResponse:
+      type: object
+      description: 我的申请列表（无分页）
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApplicationResponse"
+
+    ApplicationListWithTotalDataResponse:
+      type: object
+      description: 分页列表 (data.items + data.total)
+      properties:
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/ApplicationResponse"
+            total:
+              type: integer
+
+    IdentityTypeResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        is_default:
+          type: boolean
+        is_system:
+          type: boolean
+        allow_self_apply:
+          type: boolean
+        require_approval:
+          type: boolean
+        created_at:
+          type: string
+        updated_at:
+          type: string
+
+    CreateIdentityTypeRequest:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          description: slug，小写字母开头，可含数字和连字符
+        name:
+          type: string
+        description:
+          type: string
+        is_default:
+          type: boolean
+        allow_self_apply:
+          type: boolean
+        require_approval:
+          type: boolean
+
+    UpdateIdentityTypeRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        is_default:
+          type: boolean
+        allow_self_apply:
+          type: boolean
+        require_approval:
+          type: boolean
+
+    IdentityTypeDataResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/IdentityTypeResponse"
+
+    IdentityTypeListDataResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/IdentityTypeResponse"
+            total:
+              type: integer
 
     UpdateIdentityRequest:
       type: object
@@ -547,6 +943,12 @@ components:
             $ref: "#/components/schemas/ErrorResponse"
     NotFound:
       description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Conflict:
+      description: Resource conflict
       content:
         application/json:
           schema:

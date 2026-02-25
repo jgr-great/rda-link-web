@@ -1,7 +1,13 @@
 import { apiClient } from './client'
 import type { PatchMeRequest, BindDIDRequest, DataResponse } from './types'
 import type { IdentityResponse } from '@/types'
-import type { IdentityInstance, AvailableIdentityType, InviteValidation } from '@/types/identity'
+import type {
+  AvailableRole,
+  InviteValidation,
+  MyScopeInfo,
+  IdentityApplication,
+  ApplyIdentityRequest,
+} from '@/types/identity'
 
 export const identityApi = {
   async getMe(): Promise<IdentityResponse> {
@@ -27,41 +33,48 @@ export const identityApi = {
     return res.data.data
   },
 
-  // ─── Identity Instance Operations ───────────────────────────────
+  // ─── My Scopes ─────────────────────────────────────────────────
 
-  async getMyInstances(): Promise<IdentityInstance[]> {
-    const res = await apiClient.get<DataResponse<IdentityInstance[]>>('/identity/my')
+  async getMyScopes(): Promise<MyScopeInfo[]> {
+    const res = await apiClient.get<DataResponse<MyScopeInfo[]>>('/scopes/my')
     return res.data.data
   },
 
-  async getActiveInstance(): Promise<IdentityInstance> {
-    const res = await apiClient.get<DataResponse<IdentityInstance>>('/identity/active')
-    return res.data.data
-  },
+  // ─── Role Application ───────────────────────────────────────────
 
-  async switchActive(instanceId: string): Promise<IdentityInstance> {
-    const res = await apiClient.put<DataResponse<IdentityInstance>>('/identity/active', {
-      identity_instance_id: instanceId,
-    })
-    return res.data.data
-  },
-
-  async getAvailableTypes(): Promise<AvailableIdentityType[]> {
-    const res = await apiClient.get<DataResponse<AvailableIdentityType[]>>(
-      '/identity-types/available',
+  async getAvailableRoles(): Promise<AvailableRole[]> {
+    const res = await apiClient.get<DataResponse<AvailableRole[]>>(
+      '/scopes/available-roles',
     )
     return res.data.data
   },
 
-  async apply(scopeId: string, identityTypeId: string): Promise<void> {
+  async applyRole(scopeId: string, roleId: string): Promise<void> {
     await apiClient.post('/identity/apply', {
       scope_id: scopeId,
-      identity_type_id: identityTypeId,
+      role_id: roleId,
     })
   },
 
   async validateInvite(token: string): Promise<InviteValidation> {
     const res = await apiClient.get<DataResponse<InviteValidation>>(`/invites/${token}`)
+    return res.data.data
+  },
+
+  // ─── Identity Applications (platform-level) ─────────────────────
+
+  async applyIdentity(data: ApplyIdentityRequest): Promise<IdentityApplication> {
+    const res = await apiClient.post<DataResponse<IdentityApplication>>(
+      '/identity/me/applications',
+      data,
+    )
+    return res.data.data
+  },
+
+  async listMyIdentityApplications(): Promise<IdentityApplication[]> {
+    const res = await apiClient.get<DataResponse<IdentityApplication[]>>(
+      '/identity/me/applications',
+    )
     return res.data.data
   },
 }

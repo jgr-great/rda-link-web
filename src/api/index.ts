@@ -5,6 +5,14 @@ export { didApi } from './did'
 export { capabilitiesApi } from './capabilities'
 export { assetsApi } from './assets'
 export { endorsementsApi } from './endorsements'
-export { adminIdentityTypesApi, adminScopesApi, adminInvitesApi, adminApplicationsApi } from './admin'
+export {
+  adminIdentityTypesApi,
+  adminScopesApi,
+  adminRolesApi,
+  adminUserRolesApi,
+  adminInvitesApi,
+  adminApplicationsApi,
+  adminIdentityApplicationsApi,
+} from './admin'
 
 export type * from './types'

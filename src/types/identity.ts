@@ -10,57 +10,73 @@ export interface Scope {
   parent_id: string | null
   created_at: string
   updated_at: string
-  children?: Scope[]
+  children?: ScopeChild[]
 }
 
-// ─── Identity Type ──────────────────────────────────────────────────
-export type IdentityTypeSource = 'platform' | 'parent' | 'local'
+export interface ScopeChild extends Scope {
+  members_count?: number
+  roles_count?: number
+}
 
+// ─── Identity Type (platform-level, "who you are") ──────────────────
 export interface IdentityType {
   id: string
   name: string
   slug: string
   description: string
   is_default: boolean
+  is_system: boolean
   allow_self_apply: boolean
   require_approval: boolean
-  default_permissions: string[]
-  scope_count?: number
   created_at: string
   updated_at: string
 }
 
-export interface ScopeIdentityType {
+// ─── Role (scope-level, "what you can do") ──────────────────────────
+export interface Role {
   id: string
-  identity_type: IdentityType
-  source: IdentityTypeSource
-  permissions_customized: boolean
-  effective_permissions: string[]
+  scope_id: string
+  name: string
 }
 
-// ─── Identity Instance ──────────────────────────────────────────────
-export type IdentityInstanceStatus = 'active' | 'pending' | 'rejected' | 'suspended'
+export interface Permission {
+  key: string
+  description: string
+}
 
-export interface IdentityInstance {
+// ─── Identity Application (platform-level) ──────────────────────────
+export type IdentityApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+
+export interface IdentityApplication {
   id: string
   account_id: string
-  identity_type: IdentityType
-  scope: Scope
-  status: IdentityInstanceStatus
-  permissions: string[]
-  is_active: boolean
+  identity_type_id: string
+  status: IdentityApplicationStatus
+  reason?: string
+  review_comment?: string
+  reviewer_id?: string
   created_at: string
-  updated_at: string
+  reviewed_at: string | null
 }
 
-// ─── Application ────────────────────────────────────────────────────
+export interface ApplyIdentityRequest {
+  identity_type_id: string
+  reason?: string
+}
+
+export interface ReviewIdentityApplicationRequest {
+  action: 'approve' | 'reject'
+  comment?: string
+}
+
+// ─── Application (role in scope) ────────────────────────────────────
 export type ApplicationStatus = 'pending' | 'approved' | 'rejected'
 
 export interface Application {
   id: string
   account_id: string
   account_email: string
-  identity_type: IdentityType
+  role: Role
   scope: Scope
   status: ApplicationStatus
   created_at: string
@@ -68,11 +84,11 @@ export interface Application {
   reviewed_by: string | null
 }
 
-// ─── Invite ─────────────────────────────────────────────────────────
+// ─── Invite (role in scope) ─────────────────────────────────────────
 export interface Invite {
   id: string
   scope: Scope
-  identity_type: IdentityType
+  role: Role
   token: string
   max_uses: number | null
   used_count: number
@@ -84,8 +100,8 @@ export interface Invite {
 export interface InviteValidation {
   scope_name: string
   scope_type: ScopeType
-  identity_type_name: string
-  identity_type_description: string
+  role_name: string
+  role_description: string
   valid: boolean
 }
 
@@ -94,14 +110,18 @@ export interface ScopeMember {
   account_id: string
   email: string
   display_name: string
-  identity_type_name: string
-  identity_type_slug: string
-  status: IdentityInstanceStatus
+  roles: string[]
   joined_at: string
 }
 
-// ─── Available Identity Type (user-facing) ──────────────────────────
-export interface AvailableIdentityType {
+// ─── Available Role (user-facing) ───────────────────────────────────
+export interface AvailableRole {
   scope: Scope
-  identity_types: Pick<IdentityType, 'id' | 'name' | 'slug' | 'description'>[]
+  roles: Pick<Role, 'id' | 'name'>[]
+}
+
+// ─── My Scope (user-facing) ─────────────────────────────────────────
+export interface MyScopeInfo {
+  scope: Scope
+  my_roles: string[]
 }

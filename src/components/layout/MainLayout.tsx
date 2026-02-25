@@ -4,7 +4,6 @@ import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useDisconnect } from "wagmi";
 import { useAuthStore } from "@/stores/auth";
 import { useWalletSync } from "@/hooks/useWalletSync";
-import { IdentitySwitcher } from "@/components/identity/IdentitySwitcher";
 import type { UserRole } from "@/types";
 
 interface NavItem {
@@ -56,6 +55,11 @@ const navigation: NavItem[] = [
     roles: ["institution", "expert", "admin"],
   },
   {
+    name: "组织管理",
+    href: "/scopes",
+    icon: ScopeIcon,
+  },
+  {
     name: "管理后台",
     href: "/admin",
     icon: AdminIcon,
@@ -77,7 +81,7 @@ const didTools = [
 export function MainLayout() {
   const location = useLocation();
   const {
-    user,
+    identity,
     isLoggedIn,
     identityLevel,
     did,
@@ -267,9 +271,6 @@ export function MainLayout() {
             </div>
 
             <div className="flex items-center gap-4">
-              {/* Identity Switcher */}
-              {isLoggedIn && <IdentitySwitcher />}
-
               {/* Wallet Connect Button */}
               <ConnectButton
                 accountStatus="address"
@@ -280,7 +281,7 @@ export function MainLayout() {
               {/* User Menu */}
               {isLoggedIn ? (
                 <div className="flex items-center gap-3">
-                  <span className="text-sm text-slate-600">{user?.email}</span>
+                  <span className="text-sm text-slate-600">{identity?.display_name}</span>
                   <button
                     onClick={handleLogout}
                     className="text-sm text-slate-500 hover:text-slate-700"
@@ -437,6 +438,24 @@ function AdminIcon({ className }: { className?: string }) {
         strokeLinejoin="round"
         strokeWidth={2}
         d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
+      />
+    </svg>
+  );
+}
+
+function ScopeIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
       />
     </svg>
   );

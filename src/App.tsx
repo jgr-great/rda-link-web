@@ -54,6 +54,10 @@ import { ScopesPage } from "./pages/admin/ScopesPage";
 import { ScopeDetailPage } from "./pages/admin/ScopeDetailPage";
 import { AdminApplicationsPage } from "./pages/admin/ApplicationsPage";
 
+// User-facing Scope pages
+import { MyScopesPage } from "./pages/scopes/MyScopesPage";
+import { UserScopeDetailPage } from "./pages/scopes/UserScopeDetailPage";
+
 // Settings pages
 import { AccountPage } from "./pages/settings/AccountPage";
 import { WalletsPage } from "./pages/settings/WalletsPage";
@@ -116,6 +120,10 @@ function App() {
         {/* Endorsements */}
         <Route path="/endorsements" element={<EndorsementListPage />} />
         <Route path="/endorsements/:id" element={<EndorsementDetailPage />} />
+
+        {/* User-facing Scope Management */}
+        <Route path="/scopes" element={<MyScopesPage />} />
+        <Route path="/scopes/:id" element={<UserScopeDetailPage />} />
 
         {/* Admin */}
         <Route path="/admin" element={<AdminLayout />}>

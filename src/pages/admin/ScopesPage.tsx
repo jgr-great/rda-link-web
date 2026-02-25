@@ -5,6 +5,7 @@ import { Modal, ModalActions } from '@/components/ui/Modal'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { adminScopesApi } from '@/api/admin'
+import { EditScopeModal } from './scope-detail/EditScopeModal'
 import type { Scope, ScopeType } from '@/types/identity'
 
 const scopeTypeLabels: Record<ScopeType, string> = {
@@ -24,6 +25,7 @@ export function ScopesPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [createTarget, setCreateTarget] = useState<{ parentId: string; type: 'organization' | 'project' } | null>(null)
+  const [editTarget, setEditTarget] = useState<Scope | null>(null)
 
   const fetchScopes = async () => {
     try {
@@ -45,6 +47,15 @@ export function ScopesPage() {
 
   const getProjectsForOrg = (orgId: string) =>
     scopes.filter((s) => s.type === 'project' && s.parent_id === orgId)
+
+  const handleDeleteScope = async (scope: Scope) => {
+    try {
+      await adminScopesApi.remove(scope.id)
+      fetchScopes()
+    } catch (err: any) {
+      setError(err.message || '删除失败')
+    }
+  }
 
   if (loading) return <LoadingSpinner />
 
@@ -72,7 +83,12 @@ export function ScopesPage() {
           {/* Platform root */}
           {platformScope && (
             <div className="space-y-1">
-              <ScopeTreeNode scope={platformScope} depth={0} />
+              <ScopeTreeNode
+                scope={platformScope}
+                depth={0}
+                onEdit={setEditTarget}
+                onDelete={handleDeleteScope}
+              />
 
               {orgScopes.length === 0 ? (
                 <div className="ml-8 py-4 text-sm text-slate-400">暂无组织</div>
@@ -81,7 +97,13 @@ export function ScopesPage() {
                   <div key={org.id}>
                     <div className="flex items-center gap-2">
                       <div className="flex-1">
-                        <ScopeTreeNode scope={org} depth={1} />
+                        <ScopeTreeNode
+                          scope={org}
+                          depth={1}
+                          hasChildren={getProjectsForOrg(org.id).length > 0}
+                          onEdit={setEditTarget}
+                          onDelete={handleDeleteScope}
+                        />
                       </div>
                       <button
                         onClick={() => setCreateTarget({ parentId: org.id, type: 'project' })}
@@ -92,7 +114,13 @@ export function ScopesPage() {
                     </div>
 
                     {getProjectsForOrg(org.id).map((proj) => (
-                      <ScopeTreeNode key={proj.id} scope={proj} depth={2} />
+                      <ScopeTreeNode
+                        key={proj.id}
+                        scope={proj}
+                        depth={2}
+                        onEdit={setEditTarget}
+                        onDelete={handleDeleteScope}
+                      />
                     ))}
                   </div>
                 ))
@@ -119,12 +147,43 @@ export function ScopesPage() {
           }}
         />
       )}
+
+      {editTarget && (
+        <EditScopeModal
+          scope={editTarget}
+          onClose={() => setEditTarget(null)}
+          onSuccess={() => {
+            setEditTarget(null)
+            fetchScopes()
+          }}
+        />
+      )}
     </div>
   )
 }
 
-function ScopeTreeNode({ scope, depth }: { scope: Scope; depth: number }) {
+function ScopeTreeNode({
+  scope,
+  depth,
+  hasChildren,
+  onEdit,
+  onDelete,
+}: {
+  scope: Scope
+  depth: number
+  hasChildren?: boolean
+  onEdit: (scope: Scope) => void
+  onDelete: (scope: Scope) => void
+}) {
   const indent = depth * 24
+
+  const handleDelete = async () => {
+    const warning = hasChildren
+      ? `该 Scope 下还有子项目，确定删除 "${scope.name}"？此操作不可恢复。`
+      : `确定删除 Scope "${scope.name}"？此操作不可恢复。`
+    if (!confirm(warning)) return
+    onDelete(scope)
+  }
 
   return (
     <div
@@ -145,12 +204,26 @@ function ScopeTreeNode({ scope, depth }: { scope: Scope; depth: number }) {
       <span className="text-xs font-mono text-slate-400">{scope.slug}</span>
 
       {scope.type !== 'platform' && (
-        <Link
-          to={`/admin/scopes/${scope.id}`}
-          className="text-xs text-blue-600 hover:text-blue-700 opacity-0 group-hover:opacity-100 transition-opacity ml-auto"
-        >
-          详情 →
-        </Link>
+        <div className="flex items-center gap-2 ml-auto opacity-0 group-hover:opacity-100 transition-opacity">
+          <button
+            onClick={() => onEdit(scope)}
+            className="text-xs text-slate-500 hover:text-blue-600 px-2 py-1 rounded hover:bg-blue-50 transition-colors"
+          >
+            编辑
+          </button>
+          <button
+            onClick={handleDelete}
+            className="text-xs text-slate-500 hover:text-red-600 px-2 py-1 rounded hover:bg-red-50 transition-colors"
+          >
+            删除
+          </button>
+          <Link
+            to={`/admin/scopes/${scope.id}`}
+            className="text-xs text-blue-600 hover:text-blue-700 px-2 py-1 rounded hover:bg-blue-50 transition-colors"
+          >
+            详情 →
+          </Link>
+        </div>
       )}
     </div>
   )

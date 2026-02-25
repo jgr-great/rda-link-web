@@ -62,8 +62,8 @@ export function AdminApplicationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900">身份申请审批</h2>
-        <p className="text-sm text-slate-500 mt-1">审核用户的身份申请</p>
+        <h2 className="text-xl font-bold text-slate-900">角色申请审批</h2>
+        <p className="text-sm text-slate-500 mt-1">审核用户的角色申请</p>
       </div>
 
       {error && <ErrorAlert message={error} />}
@@ -106,7 +106,7 @@ export function AdminApplicationsPage() {
                       {app.account_email}
                     </div>
                     <div className="text-sm text-slate-500">
-                      申请: <span className="text-slate-700 font-medium">{app.identity_type.name}</span>
+                      申请角色: <span className="text-slate-700 font-medium">{app.role.name}</span>
                       <span className="mx-2 text-slate-300">@</span>
                       <span className="text-slate-700">{app.scope.name}</span>
                     </div>

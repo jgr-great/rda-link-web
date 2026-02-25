@@ -11,6 +11,10 @@ info:
     Session:
     - JWT access token + refresh token
     - Session list, refresh, logout
+
+    Credentials:
+    - List/delete my credentials (Bearer auth)
+    - Admin: list/add/delete account credentials, reset password
   version: 1.0.0
   contact:
     name: RDA Link Team
@@ -24,6 +28,10 @@ tags:
     description: Login
   - name: Session
     description: Session management
+  - name: Credentials
+    description: Credential management (Bearer auth)
+  - name: AdminAuth
+    description: Account credential management (Admin)
 
 security:
   - bearerAuth: []
@@ -306,6 +314,149 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  # ---------------------------------------------------------------------------
+  # Credentials (Bearer auth)
+  # ---------------------------------------------------------------------------
+  /auth/credentials:
+    get:
+      tags: [Credentials]
+      summary: List my credentials
+      operationId: listMyCredentials
+      responses:
+        "200":
+          description: Credential list for current account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CredentialListDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /auth/credentials/{id}:
+    delete:
+      tags: [Credentials]
+      summary: Delete my credential
+      operationId: deleteMyCredential
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Credential deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ---------------------------------------------------------------------------
+  # Admin Auth (Admin - account credentials)
+  # ---------------------------------------------------------------------------
+  /admin/auth/accounts/{id}/credentials:
+    get:
+      tags: [AdminAuth]
+      summary: List account credentials
+      operationId: listAccountCredentials
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Credential list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CredentialListDataResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [AdminAuth]
+      summary: Add credential to account
+      operationId: addAccountCredential
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCredentialRequest"
+      responses:
+        "201":
+          description: Credential added
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /admin/auth/accounts/{id}/credentials/{cid}:
+    delete:
+      tags: [AdminAuth]
+      summary: Delete account credential
+      operationId: deleteAccountCredential
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: cid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Credential deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /admin/auth/accounts/{id}/password/reset:
+    post:
+      tags: [AdminAuth]
+      summary: Reset account password
+      operationId: resetAccountPassword
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+      responses:
+        "204":
+          description: Password reset
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -371,7 +522,7 @@ components:
           type: string
         type:
           type: string
-          enum: [OPERATOR, USER]
+          description: 身份类型 slug (如 operator, user)
         subject:
           type: string
         display_name:
@@ -487,6 +638,56 @@ components:
             message:
               type: string
               example: "Session revoked"
+
+    CredentialResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        account_id:
+          type: string
+        provider:
+          type: string
+          description: password 或 siwe
+        credential_id:
+          type: string
+          description: 凭证标识（如 username 或 CAIP-10）
+        created_at:
+          type: string
+          format: date-time
+
+    CredentialListDataResponse:
+      type: object
+      description: 与实现一致，使用 data 包装
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CredentialResponse"
+
+    AddCredentialRequest:
+      type: object
+      required: [provider, credential_id]
+      properties:
+        provider:
+          type: string
+          enum: [password, siwe]
+        credential_id:
+          type: string
+          description: username (password) 或 CAIP-10 (siwe)
+        password:
+          type: string
+          format: password
+          description: 必填当 provider=password
+
+    ResetPasswordRequest:
+      type: object
+      required: [new_password]
+      properties:
+        new_password:
+          type: string
+          format: password
+          minLength: 8
 
     ErrorResponse:
       type: object

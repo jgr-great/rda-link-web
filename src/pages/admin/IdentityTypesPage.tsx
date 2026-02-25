@@ -17,8 +17,8 @@ export function IdentityTypesPage() {
     try {
       setLoading(true)
       setError(null)
-      const data = await adminIdentityTypesApi.list()
-      setTypes(data)
+      const { items } = await adminIdentityTypesApi.list()
+      setTypes(items)
     } catch (err: any) {
       setError(err.message || '加载失败')
     } finally {
@@ -104,16 +104,6 @@ export function IdentityTypesPage() {
                   <p className="text-sm text-slate-500 mb-3">{type.description}</p>
                   <div className="flex flex-wrap gap-4 text-xs text-slate-500">
                     <span>
-                      默认权限:{' '}
-                      {type.default_permissions.length > 0 ? (
-                        <span className="text-slate-700">
-                          {type.default_permissions.join(', ')}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">无</span>
-                      )}
-                    </span>
-                    <span>
                       自主申请:{' '}
                       <span className={type.allow_self_apply ? 'text-green-600' : 'text-slate-400'}>
                         {type.is_default ? '--（自动分配）' : type.allow_self_apply ? '允许' : '不允许（仅邀请）'}
@@ -127,19 +117,21 @@ export function IdentityTypesPage() {
                         </span>
                       </span>
                     )}
-                    {type.scope_count !== undefined && (
-                      <span>继承到: {type.scope_count} 个 Scope</span>
-                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 ml-4 shrink-0">
+                  {type.is_system && (
+                    <span className="text-xs text-slate-400 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">
+                      系统
+                    </span>
+                  )}
                   <button
                     onClick={() => handleEdit(type)}
                     className="px-3 py-1.5 text-sm text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
                   >
                     编辑
                   </button>
-                  {!type.is_default && (
+                  {!type.is_system && (
                     <button
                       onClick={() => handleDelete(type.id)}
                       className="px-3 py-1.5 text-sm text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
@@ -182,18 +174,12 @@ function IdentityTypeForm({
   const [isDefault, setIsDefault] = useState(editing?.is_default ?? false)
   const [allowSelfApply, setAllowSelfApply] = useState(editing?.allow_self_apply ?? true)
   const [requireApproval, setRequireApproval] = useState(editing?.require_approval ?? true)
-  const [permissions, setPermissions] = useState(editing?.default_permissions.join(', ') ?? '')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim() || (!editing && !slug.trim())) return
-
-    const permList = permissions
-      .split(',')
-      .map((p) => p.trim())
-      .filter(Boolean)
 
     try {
       setSubmitting(true)
@@ -206,17 +192,15 @@ function IdentityTypeForm({
           is_default: isDefault,
           allow_self_apply: allowSelfApply,
           require_approval: requireApproval,
-          default_permissions: permList,
         })
       } else {
         await adminIdentityTypesApi.create({
+          id: slug.trim(),
           name: name.trim(),
-          slug: slug.trim(),
           description: description.trim(),
           is_default: isDefault,
           allow_self_apply: allowSelfApply,
           require_approval: requireApproval,
-          default_permissions: permList,
         })
       }
       onSuccess()
@@ -274,20 +258,6 @@ function IdentityTypeForm({
             placeholder="简要描述该身份类型"
             rows={2}
             className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            默认权限
-            <span className="text-slate-400 font-normal ml-1">（逗号分隔）</span>
-          </label>
-          <input
-            type="text"
-            value={permissions}
-            onChange={(e) => setPermissions(e.target.value)}
-            placeholder="如: asset:view, portfolio:read"
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
