@@ -6,13 +6,14 @@ import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { adminScopesApi } from '@/api/admin'
 import type { Scope, ScopeType } from '@/types/identity'
 import { OverviewTab } from './scope-detail/OverviewTab'
+import { ProjectsTab } from './scope-detail/ProjectsTab'
 import { RolesTab } from './scope-detail/RolesTab'
 import { MembersTab } from './scope-detail/MembersTab'
 import { InvitesTab } from './scope-detail/InvitesTab'
 
-type TabId = 'overview' | 'roles' | 'members' | 'invites'
+type TabId = 'overview' | 'projects' | 'roles' | 'members' | 'invites'
 
-const tabs: { id: TabId; label: string }[] = [
+const baseTabs: { id: TabId; label: string }[] = [
   { id: 'overview', label: '概览' },
   { id: 'roles', label: '角色管理' },
   { id: 'members', label: '成员' },
@@ -54,6 +55,10 @@ export function ScopeDetailPage() {
   if (!scope) return <ErrorAlert message="Scope 不存在" />
 
   const childType = scope.type === 'platform' ? 'organization' : 'project'
+  const tabs: { id: TabId; label: string }[] =
+    scope.type === 'organization'
+      ? [baseTabs[0], { id: 'projects', label: '项目' }, ...baseTabs.slice(1)]
+      : baseTabs
 
   return (
     <div className="space-y-6">
@@ -101,7 +106,16 @@ export function ScopeDetailPage() {
           onCreateChild={scope.type !== 'project' ? () => setShowCreateChild(true) : undefined}
         />
       )}
-      {activeTab === 'roles' && <RolesTab scopeId={scope.id} />}
+      {activeTab === 'projects' && scope.type === 'organization' && (
+        <ProjectsTab
+          scopeId={scope.id}
+          scope={scope}
+          onUpdated={fetchScope}
+          onCreateChild={() => setShowCreateChild(true)}
+          basePath="/admin/scopes"
+        />
+      )}
+      {activeTab === 'roles' && <RolesTab scopeId={scope.id} scopeType={scope.type} />}
       {activeTab === 'members' && <MembersTab scopeId={scope.id} />}
       {activeTab === 'invites' && <InvitesTab scopeId={scope.id} />}
 

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/Card";
+import { Modal, ModalActions } from "@/components/ui/Modal";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { ErrorAlert } from "@/components/ui/ErrorAlert";
 import { adminScopesApi, adminRolesApi, adminInvitesApi } from "@/api/admin";
@@ -11,7 +12,7 @@ import { MembersTab } from "../admin/scope-detail/MembersTab";
 import { InvitesTab } from "../admin/scope-detail/InvitesTab";
 import { ProjectAssetsTab } from "./scope-detail/ProjectAssetsTab";
 
-type TabId = "roles" | "members" | "invites" | "assets";
+type TabId = "projects" | "roles" | "members" | "invites" | "assets";
 
 const baseTabs: { id: TabId; label: string }[] = [
   { id: "members", label: "成员" },
@@ -35,6 +36,7 @@ interface ScopeStats {
   membersCount: number;
   rolesCount: number;
   invitesCount: number;
+  projectsCount: number;
 }
 
 export function UserScopeDetailPage() {
@@ -45,11 +47,13 @@ export function UserScopeDetailPage() {
     membersCount: 0,
     rolesCount: 0,
     invitesCount: 0,
+    projectsCount: 0,
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabId | null>(null);
   const [showEdit, setShowEdit] = useState(false);
+  const [showCreateProject, setShowCreateProject] = useState(false);
 
   const fetchScope = useCallback(async () => {
     if (!id) return;
@@ -62,13 +66,15 @@ export function UserScopeDetailPage() {
         adminInvitesApi.list(id).catch(() => []),
       ]);
       setScope(scopeData);
+      const projectsCount = (scopeData.children ?? []).filter((c) => c.type === "project").length;
       setStats({
         membersCount: members.length,
         rolesCount: roles.length,
         invitesCount: invites.length,
+        projectsCount,
       });
       setActiveTab(
-        (prev) => prev ?? (scopeData.type === "project" ? "assets" : "members"),
+        (prev) => prev ?? (scopeData.type === "project" ? "assets" : scopeData.type === "organization" ? "projects" : "members"),
       );
     } catch (err: any) {
       setError(err.message || "加载失败");
@@ -84,6 +90,9 @@ export function UserScopeDetailPage() {
   const tabs = useMemo(() => {
     if (scope?.type === "project") {
       return [{ id: "assets" as TabId, label: "资产" }, ...baseTabs];
+    }
+    if (scope?.type === "organization") {
+      return [{ id: "projects" as TabId, label: "项目" }, ...baseTabs];
     }
     return baseTabs;
   }, [scope?.type]);
@@ -168,46 +177,52 @@ export function UserScopeDetailPage() {
         </div>
 
         {/* Stats bar */}
-        <div className="mt-4 pt-4 border-t border-slate-100 flex items-center gap-6">
-          <StatItem
-            icon="members"
-            label="成员"
-            value={stats.membersCount}
-            onClick={() => setActiveTab("members")}
-          />
-          <StatItem
-            icon="roles"
-            label="角色"
-            value={stats.rolesCount}
-            onClick={() => setActiveTab("roles")}
-          />
-          <StatItem
-            icon="invites"
-            label="邀请"
-            value={stats.invitesCount}
-            onClick={() => setActiveTab("invites")}
-          />
+        <div className="mt-4 pt-4 border-t border-slate-100">
+          <div className="flex flex-wrap items-center gap-6">
+            {scope.type === "organization" && (
+              <StatItem
+                icon="projects"
+                label="项目"
+                value={stats.projectsCount}
+                onClick={() => setActiveTab("projects")}
+              />
+            )}
+            <StatItem
+              icon="members"
+              label="成员"
+              value={stats.membersCount}
+              onClick={() => setActiveTab("members")}
+            />
+            <StatItem
+              icon="roles"
+              label="角色"
+              value={stats.rolesCount}
+              onClick={() => setActiveTab("roles")}
+            />
+            <StatItem
+              icon="invites"
+              label="邀请"
+              value={stats.invitesCount}
+              onClick={() => setActiveTab("invites")}
+            />
+          </div>
+          <div className="mt-3 flex items-center gap-4 text-xs text-slate-500">
+            <span className="text-slate-400">快捷入口：</span>
+            <button
+              onClick={() => setActiveTab("members")}
+              className="text-blue-600 hover:text-blue-700 hover:underline"
+            >
+              分配角色
+            </button>
+            <button
+              onClick={() => setActiveTab("roles")}
+              className="text-blue-600 hover:text-blue-700 hover:underline"
+            >
+              权限管理
+            </button>
+          </div>
         </div>
       </Card>
-
-      {/* Children section (org → projects, platform → orgs) */}
-      {scope.type !== "project" &&
-        scope.children &&
-        scope.children.length > 0 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-slate-700">
-              {scope.type === "platform" ? "组织" : "子项目"}
-              <span className="ml-1.5 text-slate-400 font-normal">
-                ({scope.children.length})
-              </span>
-            </h3>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {scope.children.map((child) => (
-                <ChildCard key={child.id} child={child} />
-              ))}
-            </div>
-          </div>
-        )}
 
       {/* Functional tabs */}
       <div className="border-b border-slate-200">
@@ -228,13 +243,29 @@ export function UserScopeDetailPage() {
         </div>
       </div>
 
-      {activeTab === "roles" && <RolesTab scopeId={scope.id} mode="user" />}
+      {activeTab === "projects" && scope.type === "organization" && (
+        <ProjectsSection
+          scope={scope}
+          onCreateProject={() => setShowCreateProject(true)}
+        />
+      )}
+      {activeTab === "roles" && <RolesTab scopeId={scope.id} scopeType={scope.type} mode="admin" />}
       {activeTab === "members" && <MembersTab scopeId={scope.id} />}
       {activeTab === "invites" && <InvitesTab scopeId={scope.id} />}
       {activeTab === "assets" && scope.type === "project" && (
         <ProjectAssetsTab scopeId={scope.id} scopeName={scope.name} />
       )}
 
+      {showCreateProject && scope.type === "organization" && (
+        <CreateProjectModal
+          parentId={scope.id}
+          onClose={() => setShowCreateProject(false)}
+          onSuccess={() => {
+            setShowCreateProject(false);
+            fetchScope();
+          }}
+        />
+      )}
       {showEdit && (
         <EditScopeModal
           scope={scope}
@@ -258,6 +289,8 @@ const statIcons = {
     "M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z",
   invites:
     "M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1",
+  projects:
+    "M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z",
 };
 
 function StatItem({
@@ -297,6 +330,139 @@ function StatItem({
   );
 }
 
+// ─── Projects Section (org scope) ────────────────────────────────────
+
+function ProjectsSection({
+  scope,
+  onCreateProject,
+}: {
+  scope: Scope;
+  onCreateProject: () => void;
+}) {
+  const projects = (scope.children ?? []).filter((c) => c.type === "project");
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <button
+          onClick={onCreateProject}
+          className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          + 创建项目
+        </button>
+      </div>
+      {projects.length === 0 ? (
+        <div className="border border-dashed border-slate-200 rounded-xl p-8 text-center">
+          <p className="text-sm text-slate-500">暂无项目，创建第一个项目以开始管理资产</p>
+          <button
+            onClick={onCreateProject}
+            className="mt-2 text-xs text-blue-600 hover:text-blue-700 font-medium"
+          >
+            创建第一个项目
+          </button>
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {projects.map((child) => (
+            <ChildCard key={child.id} child={child} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Create Project Modal ────────────────────────────────────────────
+
+function CreateProjectModal({
+  parentId,
+  onClose,
+  onSuccess,
+}: {
+  parentId: string;
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [description, setDescription] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !slug.trim()) return;
+    try {
+      setSubmitting(true);
+      setError(null);
+      await adminScopesApi.create({
+        name: name.trim(),
+        slug: slug.trim(),
+        type: "project",
+        description: description.trim(),
+        parent_id: parentId,
+      });
+      onSuccess();
+    } catch (err: any) {
+      setError(err.message || "创建失败");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Modal open onClose={onClose} title="创建项目">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && <ErrorAlert message={error} />}
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">名称</label>
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="如: 基金一号"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            required
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">标识符</label>
+          <input
+            type="text"
+            value={slug}
+            onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+            placeholder="如: fund-alpha"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+            required
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">描述</label>
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="简要描述该项目"
+            rows={2}
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+          />
+        </div>
+        <ModalActions>
+          <button type="button" onClick={onClose} className="flex-1 px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors">
+            取消
+          </button>
+          <button
+            type="submit"
+            disabled={submitting || !name.trim() || !slug.trim()}
+            className="flex-1 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {submitting ? "创建中..." : "创建"}
+          </button>
+        </ModalActions>
+      </form>
+    </Modal>
+  );
+}
+
 // ─── Child Card (simplified, read-only) ─────────────────────────────
 
 function ChildCard({ child }: { child: ScopeChild }) {
@@ -326,6 +492,9 @@ function ChildCard({ child }: { child: ScopeChild }) {
       <div className="flex items-center gap-4 mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500">
         <span>{child.members_count ?? 0} 成员</span>
         <span>{child.roles_count ?? 0} 角色</span>
+        {child.type === "project" && (
+          <span>{child.assets_count ?? 0} 资产</span>
+        )}
         <span className="ml-auto text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">
           详情 →
         </span>

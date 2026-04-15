@@ -12,6 +12,7 @@ import {
   buildScopeList,
   getRolePermissions,
 } from '../data/identity'
+import { mockAssets, initMockAssets } from '../data/assets'
 
 const BASE = '/api/v1'
 // Use full URL for Node tests (no document/origin); relative works in browser
@@ -90,16 +91,24 @@ const scopeHandlers = [
 
   http.get(`${BASE_URL}/admin/authz/scopes/:id`, async ({ params }) => {
     await delay(150)
+    initMockAssets()
     const id = params.id as string
     const scope = mockScopes.get(id)
     if (!scope) return HttpResponse.json({ code: 'NOT_FOUND', message: 'Not found' }, { status: 404 })
     const children = Array.from(mockScopes.values())
       .filter((s) => s.parent_id === id)
-      .map((child) => ({
-        ...child,
-        members_count: (mockMembers.get(child.id) || []).length,
-        roles_count: Array.from(mockRoles.values()).filter((r) => r.scope_id === child.id).length,
-      }))
+      .map((child) => {
+        const assets_count =
+          child.type === 'project'
+            ? Array.from(mockAssets.values()).filter((a) => a.projectId === child.id).length
+            : undefined
+        return {
+          ...child,
+          members_count: (mockMembers.get(child.id) || []).length,
+          roles_count: Array.from(mockRoles.values()).filter((r) => r.scope_id === child.id).length,
+          assets_count,
+        }
+      })
     return HttpResponse.json({ data: { ...scope, children } })
   }),
 

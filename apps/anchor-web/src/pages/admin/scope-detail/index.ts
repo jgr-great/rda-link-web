@@ -1,4 +1,5 @@
 export { OverviewTab } from './OverviewTab'
+export { ProjectsTab } from './ProjectsTab'
 export { RolesTab } from './RolesTab'
 export { MembersTab } from './MembersTab'
 export { InvitesTab } from './InvitesTab'
